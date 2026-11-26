@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Memoris">
+  <defs>
+    <linearGradient id="memorisBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff9a3c"/>
+      <stop offset="1" stop-color="#ff7a00"/>
+    </linearGradient>
+  </defs>
+  <!-- Rounded tile with the app's signature dark border -->
+  <rect x="2.5" y="2.5" width="59" height="59" rx="15" fill="url(#memorisBg)" stroke="#4a2810" stroke-width="5"/>
+  <!-- Heavy "M" matching the Memoris wordmark -->
+  <path d="M14 47 L14 18 L22 18 L32 33 L42 18 L50 18 L50 47 L42 47 L42 31 L32 45 L22 31 L22 47 Z" fill="#ffffff"/>
+</svg>
