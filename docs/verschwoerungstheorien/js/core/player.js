@@ -165,7 +165,7 @@
         const k = t < it.tippStart ? 0 : Math.min(n, Math.ceil(((t - it.tippStart) / it.tipp) * n));
         spans.forEach((s, i) => { s.style.opacity = i < k ? 1 : 0; });
         if (k === 0) { if (el.firstChild !== caret) el.prepend(caret); } else if (spans[k - 1].nextSibling !== caret) spans[k - 1].after(caret);
-        caret.style.opacity = k < n ? 1 : (Math.floor(t * 3) % 2 === 0 ? 1 : 0);
+        caret.style.opacity = k < n ? 1 : 0;                         // kein Blinken: nach dem letzten Buchstaben verschwindet der Cursor
         if (!layer.isConnected) clearInterval(this._tippIv);
       }, 30);
     }

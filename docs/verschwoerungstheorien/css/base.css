@@ -49,7 +49,7 @@ body.pen #stage { cursor: crosshair; }
 /* Schwarzfolie mit Schreibmaschinen-Text (Datum) */
 .schwarz-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff;
   font: 700 104px/1 'Courier New', Courier, monospace; letter-spacing: .05em; white-space: nowrap; text-shadow: 0 0 18px rgba(255,255,255,.25); }
-.schwarz-text .caret { display: inline-block; width: .52em; height: .95em; margin-left: .06em; background: #fff; vertical-align: -.1em; }
+.schwarz-text .caret { display: inline-block; width: .035em; height: 1em; margin-left: .03em; background: #fff; vertical-align: -.12em; }   /* schmaler Textcursor wie im Textprogramm */
 .ovl { position: absolute; inset: 0; transition: opacity .5s ease-out; }
 .ovl.weg { opacity: 0; }
 
