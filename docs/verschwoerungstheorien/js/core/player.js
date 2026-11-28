@@ -38,6 +38,13 @@
     /* ---------- Bedienung ---------- */
     next() {
       if (this.phase === 'playing') { this.emit('ignored'); return false; }
+      if (this.midHold != null) {                                  // Halt mitten in der Kette: der Klick setzt sie fort
+        const i = this.midHold; this.midHold = null;
+        this.phase = 'playing'; this.metrics.endedAt = 0;
+        this.emit('change');
+        this._startItem(i + 1, this.token);
+        return true;
+      }
       if (this.pos >= this.lastPos) return false;
       this.goto(this.pos + 1, 'play');
       return true;
@@ -81,6 +88,7 @@
       this.pos = pos; this.step = VT.steps.schritte[pos];
       this.items = VT.buildItems(pos);
       this.itemIdx = -1; this.itemStarts = [];
+      this.midHold = null;
       this.phase = mode === 'play' ? 'playing' : 'hold';
       this.overlays = (this.step.overlays || []).map((cfg) => {
         const idx = typeof cfg.bei === 'number' ? cfg.bei : this.items.findIndex((it) => it.id === cfg.bei);
@@ -102,6 +110,7 @@
     }
 
     _cleanup() {
+      clearInterval(this._tippIv);
       if (this.cur && this.cur.inst) this.cur.inst.tl.stop();
       this.cur = null;
       this.vids.forEach((v) => { v.onended = null; v.onerror = null; try { v.pause(); } catch (e) { /* */ } });
@@ -126,13 +135,47 @@
       }
       if (it.typ === 'karte') return this._playAnim(it, i, tok, 'kapitel');
       if (it.typ === 'anim' || it.typ === 'folie') return this._playAnim(it, i, tok, it.anim);
-      if (it.typ === 'schwarz') { this._blackLayer(); return this._itemEnded(i, tok); }
+      if (it.typ === 'schwarz') {
+        const l = this._mountLayer((it.ueberblendung || 0) / this.tempo); l.style.background = '#000';
+        if (it.text) this._tippen(l, it);
+        if (!(it.dauer > 0)) return this._itemEnded(i, tok);
+        setTimeout(() => this._itemEnded(i, tok), (it.dauer * 1000) / this.tempo);     // kurzes Schwarz, danach geht die Kette weiter
+        return;
+      }
     }
 
     _itemEnded(i, tok) {
       if (tok !== this.token) return;
+      if (i < this.items.length - 1 && this.items[i].halt) return this._enterMidHold(i, tok);
       if (i < this.items.length - 1) this._startItem(i + 1, tok);
       else this._enterHold(tok, false);
+    }
+
+    /* Text wie auf einer Schreibmaschine: Buchstabe für Buchstabe, danach blinkt der Cursor */
+    _tippen(layer, it) {
+      clearInterval(this._tippIv);
+      const el = h('div', { class: 'schwarz-text' });
+      const spans = [...it.text].map((c) => h('span', { text: c === ' ' ? ' ' : c, style: 'opacity:0' }));
+      const caret = h('span', { class: 'caret' });
+      el.append(...spans, caret);
+      layer.append(el);
+      const t0 = now(), n = spans.length;
+      this._tippIv = setInterval(() => {
+        const t = ((now() - t0) / 1000) * this.tempo;
+        const k = t < it.tippStart ? 0 : Math.min(n, Math.ceil(((t - it.tippStart) / it.tipp) * n));
+        spans.forEach((s, i) => { s.style.opacity = i < k ? 1 : 0; });
+        if (k === 0) { if (el.firstChild !== caret) el.prepend(caret); } else if (spans[k - 1].nextSibling !== caret) spans[k - 1].after(caret);
+        caret.style.opacity = k < n ? 1 : (Math.floor(t * 3) % 2 === 0 ? 1 : 0);
+        if (!layer.isConnected) clearInterval(this._tippIv);
+      }, 30);
+    }
+
+    _enterMidHold(i, tok) {
+      if (tok !== this.token) return;
+      this.midHold = i;
+      this.phase = 'hold'; this.holdStart = now();
+      this._overlayTick(false);
+      this.emit('change');
     }
 
     _enterHold(tok, instant) {

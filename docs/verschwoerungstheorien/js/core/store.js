@@ -104,9 +104,10 @@
         const cfg = VT.steps.animationen[a.folie] || {};
         items.push({ typ: 'folie', id: a.folie, anim: a.folie, label: cfg.name || a.folie, dauer: cfg.dauer || 0.5, ueberblendung: a.ueberblendung || 0 });
       } else if (a.schwarz) {
-        items.push({ typ: 'schwarz', id: 'schwarz', label: 'Schwarz', dauer: 0 });
+        items.push({ typ: 'schwarz', id: 'schwarz', label: 'Schwarz', dauer: a.dauer || 0, ueberblendung: a.ueberblendung || 0, text: a.text || '', tipp: a.tipp || 1.1, tippStart: a.tippStart || 0.3 });   // dauer = Sekunden, die das Schwarz steht
       }
       items[items.length - 1].index = i;
+      items[items.length - 1].halt = !!a.halt;      // Halt: die Kette bleibt nach diesem Teil stehen, bis zum nächsten Klick
     });
     items.forEach((it) => {
       if (it.typ === 'clip') {
