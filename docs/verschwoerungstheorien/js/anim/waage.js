@@ -1,5 +1,6 @@
-/* 2D-7 Die Waage: Zugeben wiegt schwer (Opfer, Scham, Spott). Fakten ändern daran wenig,
-   erst die Zustimmung anderer lässt "Weiterglauben" schwerer wiegen. */
+/* 2D-7 Die Waage: zwei Entscheidungen, beide Schalen enthalten Gründe FÜR die jeweilige Seite (schwerer = gewinnt).
+   Rechts "Zugeben": der Zweifel (nichts ist passiert) zieht zuerst nach unten. Links "Weiterglauben": Opfer, Scham, Spott
+   gleichen ihn nur aus; erst die Zustimmung anderer lässt "Weiterglauben" gewinnen. */
 (function () {
   'use strict';
   const { h, s, ease, Timeline, clamp, lerp } = VT;
@@ -15,7 +16,7 @@
       const root = h('div', { class: 'scene papier waage', 'data-anim': 'waage' }, svg, fazit);
       host.append(root);
       const tl = new Timeline(cfg.dauer || 10.5);
-      const T = { gewichte: 0.8, abstand: 0.7, fall: 0.4, fakten: 3.4, figuren: 5.2, figAbstand: 0.45, hop: 0.6, chip: 5.0, fazit: 8.4 };
+      const T = { zweifel: 0.8, gewichte: 2.2, abstand: 0.8, fall: 0.4, figuren: 5.6, figAbstand: 0.45, hop: 0.6, chip: 5.3, fazit: 8.6 };
       Object.keys(T).forEach((k) => { if (typeof cfg[k] === 'number') T[k] = cfg[k]; });
       const namen = cfg.gewichte_ || cfg.gewichteNamen || ['Opfer', 'Scham', 'Spott'];
 
@@ -43,8 +44,16 @@
         svg.append(g);
         return { g, inhalt };
       };
-      const links = mkPan(cfg.links || 'Zugeben', INK);
-      const rechts = mkPan(cfg.rechts || 'Weiterglauben', '#B97A0B');
+      const links = mkPan(cfg.links || 'Weiterglauben', '#B97A0B');
+      const rechts = mkPan(cfg.rechts || 'Zugeben', INK);
+
+      // Zweifel rechts (ein großes, blaues Gewicht: fällt zuerst, die Waage kippt zum Zugeben)
+      const ZW = 330, ZH = 150;
+      const zweifel = s('g', { opacity: 0 });
+      zweifel.append(s('rect', { x: -ZW / 2, y: -ZH, width: ZW, height: ZH, rx: 26, fill: BLAU, stroke: PAPIER, 'stroke-width': 5 }));
+      zweifel.append(s('rect', { x: -ZW / 2 + 12, y: -ZH + 12, width: ZW - 24, height: 14, rx: 7, fill: 'rgba(255,255,255,.22)' }));
+      zweifel.append(txt(0, -ZH / 2 + 24, 66, PAPIER, cfg.zweifelText || 'Zweifel'));
+      rechts.inhalt.append(zweifel);
 
       // Gewichte links (fallen nacheinander)
       const BW = 250, BH = 104;
@@ -64,21 +73,10 @@
         g.append(s('rect', { x: -32, y: -150, width: 64, height: 150, rx: 32, fill: col, stroke: INK, 'stroke-width': 7 }));
         g.append(s('circle', { cx: 0, cy: -190, r: 33, fill: col, stroke: INK, 'stroke-width': 7 }));
         g.append(s('circle', { cx: -10, cy: -196, r: 4.5, fill: INK }));
-        rechts.inhalt.append(g);
+        links.inhalt.append(g);
         const st = T.figuren + i * T.figAbstand;
-        return { g, st, land: st + T.hop, x: (i - 2) * 60 };
+        return { g, st, land: st + T.hop, x: (i - 2) * 48 };
       });
-
-      // Fakten-Pfeil von oben auf die rechte Schale
-      const fakten = s('g', { opacity: 0 });
-      fakten.append(s('line', { x1: 0, y1: -440, x2: 0, y2: -36, stroke: BLAU, 'stroke-width': 20, 'stroke-linecap': 'round' }));
-      fakten.append(s('path', { d: 'M-38,-46 L0,10 L38,-46 Z', fill: BLAU, stroke: BLAU, 'stroke-width': 8, 'stroke-linejoin': 'round' }));
-      fakten.append(txt(54, -250, 62, BLAU, cfg.faktenText || 'Fakten', 'start'));
-      const kreuz = s('g', { opacity: 0 });
-      kreuz.append(s('line', { x1: -50, y1: -50, x2: 50, y2: 50, stroke: ROT, 'stroke-width': 24, 'stroke-linecap': 'round' }));
-      kreuz.append(s('line', { x1: 50, y1: -50, x2: -50, y2: 50, stroke: ROT, 'stroke-width': 24, 'stroke-linecap': 'round' }));
-      fakten.append(kreuz);
-      rechts.inhalt.append(fakten);
 
       // Chip "Zustimmung anderer"
       const chip = h('div', { class: 'w-chip', text: cfg.zustimmung || 'Zustimmung anderer' });
@@ -86,10 +84,9 @@
 
       const winkel = (t) => {
         let wL = 0, wR = 0;
-        gewichte.forEach((w) => { wL += ease.outBackSoft(clamp((t - w.land) / 0.5)); });
-        figs.forEach((f) => { wR += 0.9 * ease.outBackSoft(clamp((t - f.land) / 0.5)); });
-        const q = t - (T.fakten + 0.5);                                      // Aufprall der Fakten: kurzer, kleiner Ausschlag
-        if (q > 0 && q < 0.5) wR += 0.35 * Math.sin((q / 0.5) * Math.PI);
+        wR += 3 * ease.outBackSoft(clamp((t - (T.zweifel + T.fall)) / 0.5));                         // Zweifel (rechts)
+        gewichte.forEach((w) => { wL += ease.outBackSoft(clamp((t - w.land) / 0.5)); });              // Opfer, Scham, Spott (links)
+        figs.forEach((f) => { wL += 0.5 * ease.outBackSoft(clamp((t - f.land) / 0.5)); });            // Zustimmung (links)
         return clamp((wR - wL) * 7, -22, 22);
       };
 
@@ -101,6 +98,18 @@
         links.g.setAttribute('transform', 'translate(' + (PX - L * Math.cos(r)) + ',' + (PY - L * Math.sin(r)) + ')');
         rechts.g.setAttribute('transform', 'translate(' + (PX + L * Math.cos(r)) + ',' + (PY + L * Math.sin(r)) + ')');
 
+        {
+          const q = t - T.zweifel;
+          if (q < 0) zweifel.setAttribute('opacity', 0);
+          else {
+            zweifel.setAttribute('opacity', 1);
+            const y0 = DROP - 6;
+            let y;
+            if (q < T.fall) y = y0 - (1 - (q / T.fall) ** 2) * 1000;
+            else { const z = q - T.fall; y = y0 - Math.abs(Math.sin(z * 12)) * 26 * Math.exp(-z * 7); }
+            zweifel.setAttribute('transform', 'translate(0,' + y + ')');
+          }
+        }
         gewichte.forEach((w) => {
           const q = t - w.start;
           if (q < 0) { w.g.setAttribute('opacity', 0); return; }
@@ -117,23 +126,9 @@
           if (t < f.st) { f.g.setAttribute('opacity', 0); return; }
           f.g.setAttribute('opacity', 1);
           const x = lerp(640, f.x, ease.outCubic(p));
-          const y = lerp(80, DROP - 6, p) - Math.sin(p * Math.PI) * 190;
+          const y = lerp(80, DROP - 6 - namen.length * (BH + 6) + 6, p) - Math.sin(p * Math.PI) * 190;   // landen oben auf dem Gewichtsstapel
           f.g.setAttribute('transform', 'translate(' + x + ',' + y + ') scale(0.8)');
         });
-
-        // Fakten: fliegen auf die Schale, prallen ab, werden durchgestrichen, verblassen
-        const q = t - T.fakten;
-        if (q < 0) fakten.setAttribute('opacity', 0);
-        else {
-          const hitT = 0.5;
-          let d;
-          if (q < hitT) d = lerp(380, 0, (q / hitT) ** 2);
-          else d = Math.sin(clamp((q - hitT) / 0.4) * Math.PI) * 90;       // federt zurück
-          fakten.setAttribute('transform', 'translate(0,' + (DROP - 12 - d) + ')');
-          kreuz.setAttribute('opacity', q > hitT + 0.2 ? 1 : 0);
-          kreuz.setAttribute('transform', 'translate(0,-20) scale(' + ease.outBack(clamp((q - hitT - 0.2) / 0.3)) + ')');
-          fakten.setAttribute('opacity', q < 1.5 ? clamp(q / 0.15) : clamp(1 - (q - 1.5) / 0.4));
-        }
 
         const c = ease.outBack(clamp((t - T.chip) / 0.5));
         chip.style.opacity = clamp((t - T.chip) / 0.2); chip.style.transform = 'scale(' + (0.8 + 0.2 * c) + ')';

@@ -8,8 +8,7 @@
     create(host, cfg) {
       const svg = s('svg', { viewBox: '0 0 1920 1080' });
       const fazit = h('div', { class: 'g-fazit' });
-      const fuss = h('div', { class: 'g-fuss', text: cfg.fussnote || 'Skizze, keine Messdaten.' });
-      const root = h('div', { class: 'scene papier gewissheit', 'data-anim': 'gewissheit' }, svg, fazit, fuss);
+      const root = h('div', { class: 'scene papier gewissheit', 'data-anim': 'gewissheit' }, svg, fazit);
       host.append(root);
       const tl = new Timeline(cfg.dauer || 8);
 
