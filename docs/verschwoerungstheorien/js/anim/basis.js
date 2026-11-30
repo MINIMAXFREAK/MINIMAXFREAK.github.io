@@ -105,6 +105,21 @@
     },
   };
 
+  /* Diskussionsfrage auf Schwarz: kleine Kopfzeile, darunter die Frage in drei Zeilen */
+  VT.anims.diskussion = {
+    create(host, cfg) {
+      const zeilen = cfg.zeilen || ['Wie sollte man mit jemandem reden,', 'der gerade seine Überzeugung verteidigt,', 'wenn man ihn nicht verlieren will?'];
+      const kopf = h('div', { class: 'd-kopf', text: cfg.kopf || 'Diskussion' });
+      const q = h('div', { class: 'd-frage' }, zeilen.map((z) => h('div', { text: z })));
+      const root = h('div', { class: 'scene diskussion', 'data-anim': 'diskussion' }, kopf, q);
+      host.append(root);
+      const tl = new Timeline(cfg.dauer || 2.5);
+      tl.tween(0.3, 0.8, ease.outCubic, (p) => { kopf.style.opacity = p; });
+      tl.tween(0.9, 1.0, ease.outCubic, (p) => { q.style.opacity = p; q.style.transform = 'translateY(' + (1 - p) * 20 + 'px)'; });
+      return { tl, root };
+    },
+  };
+
   VT.anims.losungen = {
     create(host, cfg) {
       const svg = s('svg', { viewBox: '0 0 1920 1080' });

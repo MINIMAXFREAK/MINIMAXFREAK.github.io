@@ -74,7 +74,7 @@
       "ablauf": [ { "anim": "feed" } ] },
     { "klick": 17, "id": "schluss", "name": "Schluss Uhr", "sollzeit": "14:15",
       "_hinweis": "Nach dem Zeigerschlag blendet das Bild auf Schwarz ab, erst dann erscheint die Frage. Das Ticken endet mit dem Clip.",
-      "ablauf": [ { "clip": "schluss-uhr" }, { "anim": "fragekarte", "ueberblendung": 1.6 } ] },
+      "ablauf": [ { "clip": "schluss-uhr" }, { "anim": "fragekarte", "ueberblendung": 1.6, "halt": true }, { "anim": "diskussion", "ueberblendung": 0.8 } ] },
     { "klick": 18, "id": "quellen", "name": "Quellen", "ablauf": [ { "folie": "quellen" } ] },
     { "klick": 19, "id": "ende", "name": "Ende (Schwarz)", "ablauf": [ { "schwarz": true } ] }
   ],
@@ -84,6 +84,7 @@
     "quellen":   { "name": "Quellenfolie", "dauer": 1.5, "abstand": 0.15 },
     "kapitel":   { "name": "2D-8 Kapitelkarte", "dauer": 2.0, "ein": 0.4, "halten": 1.2, "aus": 0.4, "linie": 0.8 },
     "fragekarte":{ "name": "Schlussfrage auf Schwarz", "dauer": 4.0, "text_ab": 1.9, "text": "Wer stellt deine Uhr?" },
+    "diskussion":{ "name": "Diskussionsfrage", "dauer": 2.5, "kopf": "Diskussion" },
     "frage":     { "name": "2D-1 Frage-Einblendung", "dauer": 0.6, "text": "Wer stellt deine Uhr?" },
     "losungen":  { "name": "2D-2 Losungen", "dauer": 1.5, "abstand": 0.3, "pop": 0.45,
                    "links": "Ich habe meinen Hut zu Hause vergessen.", "rechts": "Ich bin mein eigener Träger." },

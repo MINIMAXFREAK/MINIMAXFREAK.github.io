@@ -69,6 +69,11 @@
 .fragekarte { background: #000; }
 .fragekarte .f-wort { position: absolute; left: 0; right: 0; top: 440px; text-align: center; font: 700 120px/1.1 var(--kopf); color: var(--papier); opacity: 0; }
 
+/* Diskussionsfrage */
+.diskussion { background: #000; }
+.diskussion .d-kopf { position: absolute; left: 0; right: 0; top: 250px; text-align: center; font: 700 52px/1 var(--kopf); letter-spacing: .25em; text-transform: uppercase; color: var(--amber); opacity: 0; }
+.diskussion .d-frage { position: absolute; left: 0; right: 0; top: 380px; text-align: center; font: 700 88px/1.3 var(--kopf); color: var(--papier); opacity: 0; }
+
 /* 2D-6 Gewissheit */
 .gewissheit .g-fazit { position: absolute; left: 0; right: 0; top: 905px; text-align: center; font: 700 88px/1 var(--kopf); color: var(--tinte); }
 .gewissheit .g-fazit .wort { position: relative; display: inline-block; padding: 0 4px; }
