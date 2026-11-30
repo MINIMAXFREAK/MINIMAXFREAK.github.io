@@ -198,7 +198,7 @@
       if (probe) {
         const ci = p.chainInfo();
         const it = p.items[p.itemIdx];
-        const kl = st.klick >= 1 && st.klick <= 18 ? 'Klick ' + st.klick + '/' + p.nKlicks : st.name;
+        const kl = st.klick >= 1 && st.klick <= 17 ? 'Klick ' + st.klick + '/' + p.nKlicks : st.name;
         this.hud.probe.textContent = kl + ' · ' + st.name + (it ? ' · ' + it.label + (p.items.length > 1 ? ' (' + (p.itemIdx + 1) + '/' + p.items.length + ')' : '') : '') +
           (p.phase === 'playing' ? ' · Rest ' + VT.fmtTime(ci.remaining) : ' · Halten');
         const nm = VT.missing().length;

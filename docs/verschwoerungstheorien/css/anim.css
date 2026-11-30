@@ -88,5 +88,3 @@
 .feed .balken { position: absolute; left: 0; width: 1920px; background: var(--amber); display: flex; align-items: center; justify-content: center; font: 700 58px/1 var(--kopf); color: var(--tinte); }
 
 /* 2D-7 Waage */
-.waage .w-fazit { position: absolute; left: 0; right: 0; top: 985px; text-align: center; font: 700 58px/1 var(--kopf); color: var(--tinte); opacity: 0; }
-.waage .w-chip { position: absolute; left: 1240px; top: 36px; background: var(--amber); color: var(--tinte); border-radius: 50px; padding: 14px 40px 18px; font: 700 54px/1.1 var(--kopf); opacity: 0; white-space: nowrap; }

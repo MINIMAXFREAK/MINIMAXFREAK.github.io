@@ -72,7 +72,7 @@
     el.classList.add('offen');
     VT.steps.schritte.forEach((st, pos) => {
       const bild = h('div', { class: 'bild' });
-      const nm = st.klick >= 1 && st.klick <= 18 ? 'Klick ' + st.klick : st.klick === 0 ? 'Start' : st.klick === 19 ? 'Quellen' : 'Ende';
+      const nm = st.klick >= 1 && st.klick <= 17 ? 'Klick ' + st.klick : st.klick === 0 ? 'Start' : st.klick === 18 ? 'Quellen' : 'Ende';
       const info = (st.ablauf || []).map((a) => a.clip ? VT.clipById[a.clip].name : a.karte ? '„' + a.karte + '“' : a.anim ? (VT.steps.animationen[a.anim] || {}).name || a.anim : '').filter(Boolean).join(' → ');
       const k = h('button', { class: 'kachel' + (pos === current ? ' aktuell' : ''), onclick: () => onPick(pos) },
         bild, h('div', { class: 'titel' }, h('b', { text: nm }), st.name, info && info !== st.name ? h('small', { text: info }) : null));

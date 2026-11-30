@@ -46,10 +46,10 @@
       tl.each((t) => {
         const q = t - tk;
         if (q < 0) { blitz.setAttribute('opacity', 0); return; }
-        const flicker = q < 0.7 ? (Math.floor(q * 18) % 3 === 1 ? 0.35 : 1) : 1;
-        const pop = ease.outBack(clamp(q / 0.35));
-        blitz.setAttribute('opacity', flicker);
-        blitz.setAttribute('transform', 'translate(960,' + (BY + BH / 2 + 10) + ') scale(' + (0.4 + 0.6 * pop) + ')');
+        /* weiches Einblenden statt Flackern: Deckkraft und Größe laufen ruhig hoch */
+        const p = ease.outCubic(clamp(q / 0.9));
+        blitz.setAttribute('opacity', p);
+        blitz.setAttribute('transform', 'translate(960,' + (BY + BH / 2 + 10) + ') scale(' + (0.7 + 0.3 * p) + ')');
       });
 
       /* Spannungsbalken */

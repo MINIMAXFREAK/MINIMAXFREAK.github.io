@@ -61,8 +61,8 @@
       if (!S) { $('k-nr').textContent = 'Warte …'; $('k-name').textContent = 'Warte auf das Hauptfenster. Es muss unter derselben Adresse offen sein.'; footer(false); return; }
       const st = steps[S.pos];
       const k = S.klick;
-      $('k-nr').textContent = k >= 1 && k <= 18 ? 'Klick ' + k : k === 0 ? 'Titelfolie' : k === 19 ? 'Quellenfolie' : 'Ende';
-      $('k-von').textContent = k >= 1 && k <= 18 ? 'von ' + S.nKlicks : '';
+      $('k-nr').textContent = k >= 1 && k <= 17 ? 'Klick ' + k : k === 0 ? 'Titelfolie' : k === 18 ? 'Quellenfolie' : 'Ende';
+      $('k-von').textContent = k >= 1 && k <= 17 ? 'von ' + S.nKlicks : '';
       $('k-name').textContent = connected ? st.name + (S.screen ? '   ·   Bildschirm ' + (S.screen === 'black' ? 'schwarz' : 'weiß') : '') : 'Hauptfenster nicht verbunden';
 
       // Stoppuhr und Zeitmarke
@@ -95,7 +95,7 @@
       const nk = S.nextPos;
       if (shownNext !== nk) {
         shownNext = nk;
-        $('nx-name').textContent = nxt ? (nxt.klick >= 1 && nxt.klick <= 18 ? 'Klick ' + nxt.klick + ': ' : '') + nxt.name : 'Ende des Vortrags';
+        $('nx-name').textContent = nxt ? (nxt.klick >= 1 && nxt.klick <= 17 ? 'Klick ' + nxt.klick + ': ' : '') + nxt.name : 'Ende des Vortrags';
         const box = $('nx-bild'); box.replaceChildren(h('div', { class: 'bild' }));
         if (nk != null) VT.thumbInto(box.firstChild, nk); else box.firstChild.style.background = '#000';
       }

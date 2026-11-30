@@ -27,7 +27,7 @@
       this._ls = {}; this._lastEmit = 0;
       this.total = VT.steps.schritte.length;          // inkl. Titel und Ende
       this.lastPos = this.total - 1;
-      this.nKlicks = VT.steps.schritte.filter((s) => s.klick >= 1 && s.klick <= 18).length;
+      this.nKlicks = VT.steps.schritte.filter((s) => s.klick >= 1 && s.klick <= 17).length;
       this._iv = setInterval(() => this._tick(), 50);
     }
 
@@ -174,6 +174,7 @@
       if (tok !== this.token) return;
       this.midHold = i;
       this.phase = 'hold'; this.holdStart = now();
+      this._preloadNextVideo(i);                                   // während des Halts schon den nächsten Clip laden
       this._overlayTick(false);
       this.emit('change');
     }
@@ -264,7 +265,7 @@
         };
         const ok = () => done();
         const er = () => done(new Error((v.error && v.error.message) || 'Video nicht ladbar'));
-        const to = setTimeout(() => done(new Error('Zeitüberschreitung beim Laden')), 15000);
+        const to = setTimeout(() => done(new Error('Zeitüberschreitung beim Laden')), 45000);      // langsame Verbindung: nicht schon nach 15 s aufgeben
         v.addEventListener('loadeddata', ok); v.addEventListener('error', er);
       });
     }
@@ -289,7 +290,12 @@
 
     async _prepare(it) {
       const idx = 1 - this.front, v = this.vids[idx];
-      await this._load(idx, VT.media[it.id].url);
+      try { await this._load(idx, VT.media[it.id].url); }
+      catch (e) {                                                  // ein zweiter Versuch, bevor auf das Standbild zurückgefallen wird
+        console.warn('Clip lädt nicht, zweiter Versuch:', it.id, e && e.message);
+        this.srcs[idx] = null; v.removeAttribute('src'); v.load();
+        await this._load(idx, VT.media[it.id].url);
+      }
       if (v.currentTime > 0.002) await this._seek(v, 0);
       return idx;
     }
