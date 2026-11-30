@@ -38,8 +38,7 @@
   "schritte": [
     { "klick": 0, "id": "titel", "name": "Start (Schwarz)", "ablauf": [ { "schwarz": true } ] },
     { "klick": 1, "id": "hook", "name": "Hook Uhr", "sollzeit": "0:00",
-      "ablauf": [ { "clip": "hook-uhr", "ueberblendung": 1.2 } ],
-      "overlays": [ { "id": "frage", "anim": "frage", "bei": "hook-uhr", "bezug": "start", "nach": 35, "optional": true } ] },
+      "ablauf": [ { "clip": "hook-uhr", "ueberblendung": 1.2 } ] },
     { "klick": 2, "id": "strasse", "name": "Straße", "sollzeit": "0:45",
       "ablauf": [ { "schwarz": true, "dauer": 1.5, "ueberblendung": 0.4, "text": "Dezember 1954", "tipp": 1.1, "tippStart": 0.3, "halt": true }, { "clip": "strasse", "ueberblendung": 0.6 } ] },
     { "klick": 3, "id": "lichtkegel", "name": "Lichtkegel", "sollzeit": "1:25",
