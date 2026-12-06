@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elektron im E- und B-Feld · focuslock</title>
+<style>
+  :root{
+    --bg:#0a0e16; --panel:#121826; --line:#1f2840; --text:#e6ebf5; --mute:#7d8aa6;
+    --e:#ffb454;   /* elektrische Kraft */
+    --b:#5ab0ff;   /* Lorentzkraft */
+    --accent:#7df0d4;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  body{min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:20px 20px 28px}
+  .wrap{width:100%;max-width:1180px;display:flex;flex-direction:column;gap:16px}
+
+  header{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap}
+  h1{margin:0;font-size:1.25rem;font-weight:600;letter-spacing:.01em}
+  h1 span{display:block;font-size:.8rem;font-weight:400;color:var(--mute);margin-top:4px}
+
+  .formula{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:14px 18px;min-width:290px;font-family:"Cambria Math",Cambria,"Times New Roman",serif}
+  .formula .main{font-size:1.35rem;font-style:italic;text-align:center;padding-bottom:10px;
+    border-bottom:1px solid var(--line);margin-bottom:10px;white-space:nowrap}
+  .formula .main i{font-style:normal}
+  .row{display:flex;align-items:baseline;gap:8px;font-size:1rem;line-height:1.75;white-space:nowrap}
+  .row .dot{width:9px;height:9px;border-radius:50%;flex:none;align-self:center}
+  .row .val{margin-left:auto;font-variant-numeric:tabular-nums}
+  .row.sel{color:var(--mute);font-size:.92rem}
+  .vec{position:relative;display:inline-block;font-style:italic}
+  .vec::before{content:"→";position:absolute;top:-.55em;left:.1em;font-size:.6em;font-style:normal}
+  sub,sup{font-size:.68em;line-height:0}
+  .chip{display:inline-block;margin-top:8px;padding:3px 11px;border-radius:99px;font:600 .78rem/1.5 system-ui,sans-serif;
+    background:#1a2236;color:var(--accent)}
+
+  .stage{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#0c111c}
+  canvas{display:block;width:100%;aspect-ratio:7/4}
+
+  .controls{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;
+    display:grid;grid-template-columns:repeat(2,1fr);gap:40px}
+  .ctl label{display:flex;justify-content:space-between;align-items:baseline;font-size:.85rem;color:var(--mute);margin-bottom:10px}
+  .ctl label b{color:var(--text);font-weight:600;font-size:1rem;font-variant-numeric:tabular-nums}
+  .ctl label em{font-style:normal;color:var(--c)}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:5px;
+    background:linear-gradient(90deg,var(--c) var(--p,50%),#232d45 var(--p,50%));outline:none;margin:0}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;
+    background:#fff;border:3px solid var(--c);cursor:pointer;box-shadow:0 0 12px var(--c)}
+  input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--c);cursor:pointer}
+  .bar{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  button{background:#182036;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 16px;
+    font:500 .85rem system-ui,sans-serif;cursor:pointer;transition:.15s}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+
+  @media (max-width:760px){
+    .controls{grid-template-columns:1fr;gap:20px}
+    .formula{width:100%}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Elektron im E- und B-Feld<span>Wie verändert sich die Flugbahn mit der Geschwindigkeit?</span></h1>
+
+    <div class="formula" id="formula">
+      <div class="main"><span class="vec">F</span> = −e · ( <span class="vec">E</span> + <span class="vec">v</span> × <span class="vec">B</span> )</div>
+      <div class="row"><span class="dot" style="background:var(--e)"></span><span>F<sub>E</sub> = e·E</span><span class="val" id="fe"></span></div>
+      <div class="row"><span class="dot" style="background:var(--b)"></span><span>F<sub>L</sub> = e·v·B</span><span class="val" id="fl"></span></div>
+      <div class="row sel"><span class="dot" style="background:var(--accent)"></span><span>geradeaus bei v = E / B</span><span class="val" id="vs"></span></div>
+      <div style="text-align:center"><span class="chip" id="verdict"></span></div>
+    </div>
+  </header>
+
+  <div class="stage"><canvas id="c"></canvas></div>
+
+  <div class="controls">
+    <div class="ctl" style="--c:#7df0d4">
+      <label><span><em>●</em> Geschwindigkeit <i style="font-style:normal">v</i></span><b id="vv"></b></label>
+      <input type="range" id="v" min="1" max="30" step="0.1" value="8">
+    </div>
+    <div class="ctl" style="--c:var(--e)">
+      <label><span><em>●</em> Spannung <i style="font-style:normal">U</i> <small id="eb" style="margin-left:8px"></small></span><b id="uv"></b></label>
+      <input type="range" id="U" min="0" max="3000" step="25" value="600">
+    </div>
+  </div>
+
+  <div class="bar">
+    <button id="again">↻ Nochmal</button>
+    <button id="match">v = E / B (Filter)</button>
+    <button id="plate">Untere Platte: an</button>
+    <button id="clear">Spuren löschen</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  /* ---------- Physik (SI) ---------- */
+  const e = 1.602176634e-19, m = 9.1093837e-31, k = -e / m;
+  const W = 0.14, H = 0.08;                 // Bildausschnitt in m
+  const X0 = 0.03, X1 = 0.11;               // Feldbereich
+  const YB = 0.01, YT = 0.07;               // Platten (unten / oben)
+  const Y0 = H / 2, DS = 0.0003;            // Startpunkt, Punktabstand der Bahn
+
+  let plate = true;   // untere Platte vorhanden?
+  // sichtbarer Ausschnitt (m); ohne untere Platte wird herausgezoomt, damit man weiter nach unten sieht
+  const view = () => plate ? { x0: 0, x1: W, y0: 0, y1: H }
+    : { x0: -0.0525, x1: 0.1925, y0: H - 0.14, y1: H };
+  const inField = (x, y) => x >= X0 && x <= X1 && (!plate || y > YB) && y < YT;
+
+  // E-Feld zeigt nach unten (oben +, unten −), B-Feld zeigt in die Bildebene.
+  function accel(x, y, vx, vy, E, B) {
+    if (!inField(x, y)) return [0, 0];
+    return [k * (-B * vy), k * (-E + B * vx)];
+  }
+
+  function computePath(v, E, B) {
+    let x = 0, y = Y0, vx = v, vy = 0, acc = 0, end = 'out';
+    const pts = [[x, y, vx, vy]];
+    const wc = e * B / m;                                 // Zyklotronfrequenz
+    const dtCap = wc > 0 ? 0.03 / wc : Infinity;
+    for (let i = 0; i < 400000; i++) {
+      const sp = Math.hypot(vx, vy);
+      const dt = Math.min(DS / sp, dtCap);
+      const f = (px, py, pvx, pvy) => { const a = accel(px, py, pvx, pvy, E, B); return [pvx, pvy, a[0], a[1]]; };
+      const k1 = f(x, y, vx, vy);
+      const k2 = f(x + k1[0]*dt/2, y + k1[1]*dt/2, vx + k1[2]*dt/2, vy + k1[3]*dt/2);
+      const k3 = f(x + k2[0]*dt/2, y + k2[1]*dt/2, vx + k2[2]*dt/2, vy + k2[3]*dt/2);
+      const k4 = f(x + k3[0]*dt, y + k3[1]*dt, vx + k3[2]*dt, vy + k3[3]*dt);
+      const nx = x + dt/6*(k1[0] + 2*k2[0] + 2*k3[0] + k4[0]);
+      const ny = y + dt/6*(k1[1] + 2*k2[1] + 2*k3[1] + k4[1]);
+      vx += dt/6*(k1[2] + 2*k2[2] + 2*k3[2] + k4[2]);
+      vy += dt/6*(k1[3] + 2*k2[3] + 2*k3[3] + k4[3]);
+      acc += Math.hypot(nx - x, ny - y); x = nx; y = ny;
+      if (acc >= DS) { pts.push([x, y, vx, vy]); acc = 0; }
+      if (x >= X0 && x <= X1 && ((plate && y <= YB) || y >= YT)) { pts.push([x, y, vx, vy]); end = 'hit'; break; }
+      const vw = view(); if (x < vw.x0 - 0.003 || x > vw.x1 + 0.003 || y < vw.y0 - 0.003 || y > vw.y1 + 0.003) { pts.push([x, y, vx, vy]); break; }
+    }
+    return { pts, end };
+  }
+
+  /* ---------- Zustand ---------- */
+  const $ = id => document.getElementById(id);
+  const sv = $('v'), sU = $('U');
+  const D = 0.06, V0 = 1e7;   // Plattenabstand (m), Filtergeschwindigkeit: B = E / V0
+  const PPS = 260;                                         // Punkte pro Sekunde (Animationstempo)
+  let shot = null, ghosts = [];
+
+  const params = () => { const E = sU.value / D; return { v: sv.value * 1e6, E, B: E / V0 }; };
+  const hueOf = v => 190 - 190 * Math.min(1, Math.max(0, (v / 1e6 - 1) / 29));   // langsam=cyan … schnell=rot
+
+  function launch() {
+    const p = params();
+    if (shot && shot.done) {
+      ghosts = ghosts.filter(g => ghostWorthy(g, shot.p));
+      if (ghostWorthy(shot, p)) {
+        ghosts.push({ pts: shot.pts, v: shot.p.v, p: shot.p });
+        if (ghosts.length > 6) ghosts.shift();
+      }
+    }
+    const r = computePath(p.v, p.E, p.B);
+    shot = { p, pts: r.pts, end: r.end, idx: 0, done: false, doneAt: 0 };
+  }
+  const ghostWorthy = (s, p) => s.p.v !== p.v || s.p.E !== p.E || s.p.B !== p.B;
+
+  /* ---------- Anzeige / Formel ---------- */
+  const sup = n => String(n).replace(/-/g, '⁻').replace(/\d/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
+  function sci(x, unit) {
+    if (x === 0) return '0 ' + unit;
+    const ex = Math.floor(Math.log10(Math.abs(x))), mant = x / Math.pow(10, ex);
+    return mant.toFixed(1).replace('.', ',') + '·10' + sup(ex) + ' ' + unit;
+  }
+  const de = (x, d) => (+x).toFixed(d).replace('.', ',');
+
+  function updateUI() {
+    const { v, E, B } = params();
+    $('vv').textContent = de(sv.value, 1) + ' · 10⁶ m/s';
+    $('uv').textContent = Math.round(sU.value) + ' V';
+    $('eb').textContent = 'E = ' + de(E / 1e3, 1) + ' kV/m · B = ' + de(B * 1e3, 2) + ' mT';
+    [sv, sU].forEach(s => s.style.setProperty('--p', (100 * (s.value - s.min) / (s.max - s.min)) + '%'));
+    const FE = e * E, FL = e * v * B;
+    $('fe').textContent = sci(FE, 'N') + '  ↑';
+    $('fl').textContent = sci(FL, 'N') + '  ↓';
+    $('vs').textContent = B > 0 ? sci(E / B, 'm/s') : '–';
+    const d = FE - FL, rel = Math.abs(d) / Math.max(FE, FL, 1e-30);
+    $('verdict').textContent = (FE === 0 && FL === 0) ? 'ungestört' :
+      rel < 0.02 ? 'Kräfte im Gleichgewicht → geradeaus' :
+      d > 0 ? 'elektrische Kraft überwiegt → nach oben' : 'Lorentzkraft überwiegt → nach unten';
+  }
+
+  /* ---------- Zeichnen ---------- */
+  const cv = $('c'), ctx = cv.getContext('2d');
+  let S = 1, dpr = 1;
+  const setScale = () => { const vw = view(); S = cv.width / (vw.x1 - vw.x0); };
+  function resize() {
+    dpr = window.devicePixelRatio || 1;
+    const w = cv.clientWidth, h = cv.clientHeight;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    setScale();
+  }
+  new ResizeObserver(resize).observe(cv); resize();
+  const X = x => (x - view().x0) * S, Y = y => (view().y1 - y) * S;
+
+  function arrow(x1, y1, x2, y2, col, w) {
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 3) return;
+    const a = Math.atan2(y2 - y1, x2 - x1), hd = Math.min(10 * dpr, L * .5);
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 - Math.cos(a) * hd * .6, y2 - Math.sin(a) * hd * .6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - hd * Math.cos(a - .42), y2 - hd * Math.sin(a - .42));
+    ctx.lineTo(x2 - hd * Math.cos(a + .42), y2 - hd * Math.sin(a + .42)); ctx.closePath(); ctx.fill();
+  }
+
+  function drawScene() {
+    const w = cv.width, h = cv.height, u = dpr;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#0c111c'; ctx.fillRect(0, 0, w, h);
+
+    // Feldbereich
+    const fx = X(X0), fy = Y(YT), fw = X(X1) - X(X0), fh = (plate ? Y(YB) : h) - Y(YT);
+    ctx.fillStyle = 'rgba(90,176,255,.05)'; ctx.fillRect(fx, fy, fw, fh);
+    // B-Symbole (×  = ins Blatt hinein)
+    ctx.strokeStyle = 'rgba(90,176,255,.28)'; ctx.lineWidth = 1.3 * u;
+    const gap = 38 * u, r = 3.6 * u;
+    for (let gx = fx + gap / 2; gx < fx + fw; gx += gap)
+      for (let gy = fy + gap / 2; gy < fy + fh; gy += gap) {
+        ctx.beginPath(); ctx.moveTo(gx - r, gy - r); ctx.lineTo(gx + r, gy + r);
+        ctx.moveTo(gx + r, gy - r); ctx.lineTo(gx - r, gy + r); ctx.stroke();
+      }
+    // E-Feldlinien (nach unten)
+    for (let gx = fx + gap; gx < fx + fw - gap / 2; gx += gap * 2) {
+      arrow(gx, fy + 16 * u, gx, fy + 50 * u, 'rgba(255,180,84,.35)', 1.4 * u);
+      arrow(gx, fy + fh - 52 * u, gx, fy + fh - 18 * u, 'rgba(255,180,84,.35)', 1.4 * u);
+    }
+    // Platten
+    ctx.fillStyle = '#f08a5d'; ctx.fillRect(fx, fy - 5 * u, fw, 5 * u);
+    if (plate) { ctx.fillStyle = '#6aa8ff'; ctx.fillRect(fx, fy + fh, fw, 5 * u); }
+    ctx.font = `600 ${13 * u}px system-ui,sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#f08a5d'; ctx.fillText('+', fx + 8 * u, fy - 17 * u);
+    if (plate) { ctx.fillStyle = '#6aa8ff'; ctx.fillText('−', fx + 9 * u, fy + fh + 18 * u); }
+    ctx.fillStyle = 'rgba(255,180,84,.8)'; ctx.fillText('E', fx + fw - 22 * u, fy + 18 * u);
+    ctx.fillStyle = 'rgba(90,176,255,.85)'; ctx.fillText('B ⊗', fx + fw - 36 * u, fy + fh - 16 * u);
+
+    // Elektronenquelle
+    ctx.fillStyle = '#26314d'; ctx.fillRect(X(0), Y(Y0) - 14 * u, 12 * u, 28 * u);
+
+    if (!shot) return;
+    const hue = hueOf(shot.p.v);
+    const path = (pts, from, to) => {
+      ctx.beginPath(); ctx.moveTo(X(pts[from][0]), Y(pts[from][1]));
+      for (let i = from + 1; i <= to; i++) ctx.lineTo(X(pts[i][0]), Y(pts[i][1]));
+    };
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+
+    // frühere Spuren
+    for (const g of ghosts) {
+      ctx.strokeStyle = `hsla(${hueOf(g.v)},85%,62%,.30)`; ctx.lineWidth = 2 * u;
+      path(g.pts, 0, g.pts.length - 1); ctx.stroke();
+    }
+    // Vorschau der kompletten Bahn (gestrichelt)
+    ctx.setLineDash([4 * u, 7 * u]); ctx.strokeStyle = `hsla(${hue},85%,70%,.22)`; ctx.lineWidth = 1.4 * u;
+    path(shot.pts, 0, shot.pts.length - 1); ctx.stroke(); ctx.setLineDash([]);
+
+    // Schweif
+    const n = Math.min(Math.floor(shot.idx), shot.pts.length - 1);
+    if (n > 0) {
+      ctx.strokeStyle = `hsla(${hue},85%,62%,.40)`; ctx.lineWidth = 2 * u;
+      path(shot.pts, 0, n); ctx.stroke();
+      const T = Math.min(n, 150), CH = 15;
+      ctx.shadowColor = `hsl(${hue},90%,60%)`; ctx.shadowBlur = 12 * u; ctx.lineWidth = 3.6 * u;
+      for (let c = 0; c < CH; c++) {
+        const a = n - T + Math.floor(T * c / CH), b = n - T + Math.floor(T * (c + 1) / CH);
+        if (b <= a) continue;
+        ctx.strokeStyle = `hsla(${hue},90%,68%,${.15 + .85 * (c + 1) / CH})`;
+        path(shot.pts, a, b); ctx.stroke();
+      }
+      ctx.shadowBlur = 0;
+    }
+
+    // Elektron
+    const i0 = Math.min(Math.floor(shot.idx), shot.pts.length - 1), i1 = Math.min(i0 + 1, shot.pts.length - 1);
+    const t = shot.idx - i0, P = shot.pts[i0], Q = shot.pts[i1];
+    const ex = P[0] + (Q[0] - P[0]) * t, ey = P[1] + (Q[1] - P[1]) * t;
+    const evx = P[2] + (Q[2] - P[2]) * t, evy = P[3] + (Q[3] - P[3]) * t;
+    const sx = X(ex), sy = Y(ey);
+
+    const hitNow = shot.done && shot.end === 'hit';
+    if (!(shot.done && shot.end === 'out')) {
+      const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, 22 * u);
+      g.addColorStop(0, `hsla(${hue},95%,75%,.75)`); g.addColorStop(1, `hsla(${hue},95%,60%,0)`);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, 22 * u, 0, 7); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(sx, sy, 4.2 * u, 0, 7); ctx.fill();
+      if (hitNow) { ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1.5 * u;
+        ctx.beginPath(); ctx.arc(sx, sy, 12 * u, 0, 7); ctx.stroke(); }
+    }
+
+    // Kraftpfeile im Feld
+    if (!shot.done && inField(ex, ey)) {
+      const { E, B } = shot.p, sp = Math.hypot(evx, evy);
+      const FE = e * E, FLx = e * B * evy, FLy = -e * B * evx, FL = Math.hypot(FLx, FLy);
+      const mx = Math.max(FE, FL);
+      if (mx > 0) {
+        const L = 62 * u / mx;
+        arrow(sx, sy, sx, sy - FE * L, '#ffb454', 2.4 * u);
+        arrow(sx, sy, sx + FLx * L, sy - FLy * L, '#5ab0ff', 2.4 * u);
+      }
+      arrow(sx, sy, sx + evx / sp * 34 * u, sy - evy / sp * 34 * u, 'rgba(255,255,255,.8)', 1.6 * u);
+    }
+  }
+
+  /* ---------- Loop ---------- */
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (shot) {
+      if (!shot.done) {
+        shot.idx += dt * PPS;
+        if (shot.idx >= shot.pts.length - 1) { shot.idx = shot.pts.length - 1; shot.done = true; shot.doneAt = now; }
+      } else if (now - shot.doneAt > 1400) launch();       // automatisch wiederholen
+    }
+    drawScene();
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- Events ---------- */
+  const onChange = () => { updateUI(); launch(); };
+  [sv, sU].forEach(s => s.addEventListener('input', onChange));
+  $('again').onclick = () => { shot && (shot.done = true); launch(); };
+  $('plate').onclick = () => {
+    plate = !plate; ghosts = [];
+    $('plate').textContent = 'Untere Platte: ' + (plate ? 'an' : 'aus');
+    setScale(); shot = null; launch();
+  };
+  $('clear').onclick = () => { ghosts = []; };
+  $('match').onclick = () => { sv.value = V0 / 1e6; onChange(); };
+
+  updateUI(); launch(); requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
