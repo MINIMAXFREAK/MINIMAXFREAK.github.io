@@ -40,7 +40,7 @@
   canvas{display:block;width:100%;aspect-ratio:7/4}
 
   .controls{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;
-    display:grid;grid-template-columns:repeat(2,1fr);gap:40px}
+    display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
   .ctl label{display:flex;justify-content:space-between;align-items:baseline;font-size:.85rem;color:var(--mute);margin-bottom:10px}
   .ctl label b{color:var(--text);font-weight:600;font-size:1rem;font-variant-numeric:tabular-nums}
   .ctl label em{font-style:normal;color:var(--c)}
@@ -80,11 +80,15 @@
   <div class="controls">
     <div class="ctl" style="--c:#7df0d4">
       <label><span><em>●</em> Geschwindigkeit <i style="font-style:normal">v</i></span><b id="vv"></b></label>
-      <input type="range" id="v" min="1" max="30" step="0.1" value="8">
+      <input type="range" id="v" min="1" max="45" step="0.1" value="8">
     </div>
     <div class="ctl" style="--c:var(--e)">
       <label><span><em>●</em> Spannung <i style="font-style:normal">U</i> <small id="eb" style="margin-left:8px"></small></span><b id="uv"></b></label>
-      <input type="range" id="U" min="0" max="3000" step="25" value="600">
+      <input type="range" id="U" min="0" max="4500" step="25" value="600">
+    </div>
+    <div class="ctl" style="--c:#c9a4ff">
+      <label><span><em>●</em> Simulationstempo</span><b id="tv"></b></label>
+      <input type="range" id="T" min="0.1" max="3" step="0.05" value="1">
     </div>
   </div>
 
@@ -144,13 +148,13 @@
 
   /* ---------- Zustand ---------- */
   const $ = id => document.getElementById(id);
-  const sv = $('v'), sU = $('U');
+  const sv = $('v'), sU = $('U'), sT = $('T');
   const D = 0.06, V0 = 1e7;   // Plattenabstand (m), Filtergeschwindigkeit: B = E / V0
-  const PPS = 260;                                         // Punkte pro Sekunde (Animationstempo)
+  const PPS0 = 260;                                        // Punkte pro Sekunde bei Tempo 1×
   let shot = null, ghosts = [];
 
   const params = () => { const E = sU.value / D; return { v: sv.value * 1e6, E, B: E / V0 }; };
-  const hueOf = v => 190 - 190 * Math.min(1, Math.max(0, (v / 1e6 - 1) / 29));   // langsam=cyan … schnell=rot
+  const hueOf = v => 190 - 190 * Math.min(1, Math.max(0, (v / 1e6 - 1) / 44));   // langsam=cyan … schnell=rot
 
   function launch() {
     const p = params();
@@ -180,7 +184,8 @@
     $('vv').textContent = de(sv.value, 1) + ' · 10⁶ m/s';
     $('uv').textContent = Math.round(sU.value) + ' V';
     $('eb').textContent = 'E = ' + de(E / 1e3, 1) + ' kV/m · B = ' + de(B * 1e3, 2) + ' mT';
-    [sv, sU].forEach(s => s.style.setProperty('--p', (100 * (s.value - s.min) / (s.max - s.min)) + '%'));
+    $('tv').textContent = de(sT.value, 2) + '×';
+    [sv, sU, sT].forEach(s => s.style.setProperty('--p', (100 * (s.value - s.min) / (s.max - s.min)) + '%'));
     const FE = e * E, FL = e * v * B;
     $('fe').textContent = sci(FE, 'N') + '  ↑';
     $('fl').textContent = sci(FL, 'N') + '  ↓';
@@ -317,7 +322,7 @@
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (shot) {
       if (!shot.done) {
-        shot.idx += dt * PPS;
+        shot.idx += dt * PPS0 * sT.value;
         if (shot.idx >= shot.pts.length - 1) { shot.idx = shot.pts.length - 1; shot.done = true; shot.doneAt = now; }
       } else if (now - shot.doneAt > 1400) launch();       // automatisch wiederholen
     }
@@ -328,6 +333,7 @@
   /* ---------- Events ---------- */
   const onChange = () => { updateUI(); launch(); };
   [sv, sU].forEach(s => s.addEventListener('input', onChange));
+  sT.addEventListener('input', updateUI);
   $('again').onclick = () => { shot && (shot.done = true); launch(); };
   $('plate').onclick = () => {
     plate = !plate; ghosts = [];
