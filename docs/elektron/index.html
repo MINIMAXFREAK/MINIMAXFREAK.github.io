@@ -166,7 +166,8 @@
       }
     }
     const r = computePath(p.v, p.E, p.B);
-    shot = { p, pts: r.pts, end: r.end, idx: 0, done: false, doneAt: 0 };
+    const vmax = r.pts.reduce((m, q) => Math.max(m, Math.hypot(q[2], q[3])), 0);
+    shot = { p, pts: r.pts, end: r.end, idx: 0, done: false, doneAt: 0, fmax: Math.max(e * p.E, e * p.B * vmax) };
   }
   const ghostWorthy = (s, p) => s.p.v !== p.v || s.p.E !== p.E || s.p.B !== p.B;
 
@@ -306,9 +307,8 @@
     if (!shot.done && inField(ex, ey)) {
       const { E, B } = shot.p, sp = Math.hypot(evx, evy);
       const FE = e * E, FLx = e * B * evy, FLy = -e * B * evx, FL = Math.hypot(FLx, FLy);
-      const mx = Math.max(FE, FL);
-      if (mx > 0) {
-        const L = 62 * u / mx;
+      if (shot.fmax > 0) {
+        const L = 62 * u / shot.fmax;          // fester Maßstab pro Flug
         arrow(sx, sy, sx, sy - FE * L, '#ffb454', 2.4 * u);
         arrow(sx, sy, sx + FLx * L, sy - FLy * L, '#5ab0ff', 2.4 * u);
       }
