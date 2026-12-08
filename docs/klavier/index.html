@@ -7,428 +7,458 @@
 <title>Klaviertrainer – Carol of the Bells</title>
 <style>
   * { box-sizing: border-box; -webkit-user-select: none; user-select: none; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #12141c; color: #eef; font: 15px system-ui, -apple-system, sans-serif; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #fbfaf6; color: #1b1b1f; font: 16px system-ui, -apple-system, sans-serif; }
   body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
-  header { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 8px 12px; background: #1c1f2b; }
-  button, select, input[type=number] { font: inherit; color: #eef; background: #2c3042; border: 1px solid #454b66; border-radius: 8px; padding: 7px 11px; }
-  input[type=number] { width: 64px; -webkit-user-select: text; user-select: text; }
-  button.primary { background: #3b6ef5; border-color: #3b6ef5; font-weight: 600; min-width: 96px; }
-  label { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-  #info { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 5px 12px; background: #171a24; font-variant-numeric: tabular-nums; }
-  #midi { margin-left: auto; }
-  #bars { display: flex; height: 18px; padding: 0 12px; gap: 1px; background: #171a24; cursor: pointer; }
-  #bars i { flex: 1; background: #353a50; }
-  #stage { flex: 1; position: relative; min-height: 0; touch-action: none; }
-  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-  #result { position: absolute; left: 50%; top: 40%; transform: translate(-50%,-50%); background: #1c1f2bf2; border: 1px solid #454b66; border-radius: 14px; padding: 18px 24px; text-align: center; max-width: 90%; display: none; line-height: 1.7; }
+  header { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 10px 14px; border-bottom: 1px solid #ddd9cc; }
+  button, select, input[type=number] { font: inherit; color: inherit; background: #fff; border: 1px solid #c9c5b8; border-radius: 8px; padding: 8px 13px; }
+  input[type=number] { width: 68px; -webkit-user-select: text; user-select: text; }
+  #restart { background: #2456d6; border-color: #2456d6; color: #fff; font-weight: 600; }
+  label { display: flex; align-items: center; gap: 6px; }
+  #warn { display: none; padding: 8px 14px; background: #ffe3e0; color: #a3150a; }
+  #feedback { display: none; padding: 10px 16px; border-bottom: 1px solid #ddd9cc; background: #fff; max-height: 34%; overflow: auto; line-height: 1.5; }
+  #feedback ul { margin: 6px 0 0; padding-left: 20px; }
+  #scroll { flex: 1; overflow: auto; min-height: 0; -webkit-overflow-scrolling: touch; }
+  #score svg { display: block; width: 100%; max-width: 1200px; margin: 0 auto; }
+  #kb { display: none; height: 130px; width: 100%; touch-action: none; }
+  .fast { color: #c25e00; font-weight: 600; } .slow { color: #6a3fc4; font-weight: 600; } .bad { color: #c4160a; font-weight: 600; }
 </style>
 </head>
 <body>
 <header>
-  <button id="play" class="primary">▶ Start</button>
-  <button id="restart">⏮ Von vorn</button>
-  <label>Modus <select id="mode">
-    <option value="wait">Warten (lernen)</option>
-    <option value="tempo">Im Takt (Timing)</option>
-    <option value="listen">Anhören</option>
-  </select></label>
-  <label>Hand <select id="hand">
-    <option value="2">beide</option><option value="0">rechts</option><option value="1">links</option>
-  </select></label>
-  <label>Tempo <input id="speed" type="range" min="25" max="120" step="5" value="60"><span id="speedText"></span></label>
-  <label>Takt <input id="from" type="number" min="1" value="1">bis <input id="to" type="number" min="1"></label>
-  <label><input id="loop" type="checkbox"> Schleife</label>
-  <label><input id="ramp" type="checkbox"> Tempo +5 % ab 90 %</label>
-  <label><input id="metro" type="checkbox"> Metronom</label>
-  <label><input id="accomp" type="checkbox"> andere Hand mitspielen</label>
-  <label><input id="names" type="checkbox" checked> Notennamen</label>
-  <label>Zoom <select id="zoom"><option value="auto">Abschnitt</option><option value="all">alle 88 Tasten</option></select></label>
-  <button id="reset">Fortschritt löschen</button>
+  <button id="restart">↺ Zum Anfang</button>
+  <label>Takt <input id="from" type="number" min="1" value="1"> bis <input id="to" type="number" min="1" value="20"></label>
+  <label>Hand <select id="hand"><option value="2">beide</option><option value="0">rechts</option><option value="1">links</option></select></label>
+  <button id="listen">▶ Anhören</button>
+  <label><input id="showKb" type="checkbox"> Tastatur</label>
+  <label><input id="names" type="checkbox"> Notennamen</label>
 </header>
-<div id="info">
-  <span>Takt <b id="bar">1</b></span>
-  <span>Treffer <b id="acc">–</b></span>
-  <span>Serie <b id="streak">0</b></span>
-  <span id="judge"></span>
-  <span id="midi">MIDI wird gesucht …</span>
-</div>
-<div id="bars" title="Takte: grün sitzt, rot hakt. Antippen übt 4 Takte ab dort."></div>
-<div id="stage"><canvas id="cv"></canvas><div id="result"></div></div>
+<div id="warn"></div>
+<div id="feedback"></div>
+<div id="scroll"><div id="score"></div></div>
+<canvas id="kb"></canvas>
 
-<script src="song.js"></script>
+<script src="song.js?v=2"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
-const PERFECT = 80, GOOD = 170, WINDOW = 320;           // Millisekunden
-const COLORS = [['#4cc9f0', '#2b8fb0'], ['#9be564', '#5fa036']];  // rechts, links
 const NAMES = ['C','Cis','D','Es','E','F','Fis','G','As','A','B','H'];
 const isBlack = p => [1,3,6,8,10].includes(p % 12);
-const STORE = 'klavier.carol.v1';
+const HISTORY = 'klavier.carol.v2';
+const INK = '#1b1b1f', GREY = '#bbb8ae';
 
-let stats = {};
-try { stats = JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) {}
+let groups = [];     // Einsätze im Abschnitt: {t, bar, notes, ms, got, missed, wrong, tempo}
+let index = 0;       // nächster erwarteter Einsatz
+let finished = false;
+let timers = [];     // läuft "Anhören"
+const down = new Set();
 
-const state = { playing: false, pos: 0, notes: [], last: 0, streak: 0, run: null, metroAt: 0 };
-const down = new Map();      // gedrückte Tasten -> Anschlagstärke
-const flashes = new Map();   // Taste -> {color, until}
-let range = [21, 108];
+const from = () => +$('from').value, to = () => +$('to').value;
+const mine = n => +$('hand').value === 2 || n.hand === +$('hand').value;
 
-const mode = () => $('mode').value;
-const handSel = () => +$('hand').value;
-const mine = n => handSel() === 2 || n.hand === handSel();
-const startPos = () => (+$('from').value - 1) * 6;
-const endPos = () => +$('to').value * 6;
-// Achtel pro Sekunde, inklusive Ritardando in Takt 109-112
-function rate(pos) {
-  let r = SONG.bpm * 2 / 60 * $('speed').value / 100;
-  if (pos >= 648 && pos < 672) r *= 1 - 0.3 * (pos - 648) / 24;
-  return r;
-}
+/* ---------- Notenbild ---------- */
+const GAP = 10, TOP = 55, LOWER = 150, SYS = 250, WIDTH = 1000, LEFT = 78;
+const heads = new Map();   // Ton -> SVG-Elemente
+let cursor = null, svg = null, perLine = 4;
 
-/* ---------- Ton ---------- */
-let ac = null;
-function audio() {
-  if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (C) ac = new C(); }
-  if (ac && ac.state === 'suspended') ac.resume();
-  return ac;
+function el(tag, attrs, parent) {
+  const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  (parent || svg).appendChild(e);
+  return e;
 }
-function tone(p, dur, vol, type) {
-  const a = audio(); if (!a) return;
-  const o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
-  o.type = type || 'triangle';
-  o.frequency.value = 440 * Math.pow(2, (p - 69) / 12);
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(a.destination);
-  o.start(t); o.stop(t + dur + 0.05);
-}
+const line = (x1, y1, x2, y2, w, c, p) => el('line', { x1, y1, x2, y2, stroke: c || INK, 'stroke-width': w || 1 }, p);
+const text = (x, y, s, size, c, p) => { const e = el('text', { x, y, 'font-size': size, fill: c || INK, 'text-anchor': 'middle' }, p); e.textContent = s; return e; };
 
-/* ---------- Ablauf ---------- */
-function clampBars() {
-  const f = Math.min(SONG.barCount, Math.max(1, Math.round(+$('from').value) || 1));
-  const t = Math.min(SONG.barCount, Math.max(f, Math.round(+$('to').value) || SONG.barCount));
-  $('from').value = f; $('to').value = t;
-}
-function prepare() {
-  clampBars();
-  state.notes = SONG.notes.filter(n => n.t >= startPos() && n.t < endPos())
-    .map(n => Object.assign({}, n, { done: false, result: null, sounded: false }));
-  state.pos = startPos() - 6;                  // ein Takt Vorlauf
-  state.metroAt = state.pos;
-  state.run = { total: 0, hit: 0, perfect: 0, early: 0, late: 0, wrong: 0, missed: 0, bars: {} };
-  state.streak = 0;
-  $('result').style.display = 'none';
-  $('judge').textContent = '';
-  fitRange(); hud();
-}
-function setPlaying(on) {
-  state.playing = on;
-  $('play').textContent = on ? '⏸ Pause' : '▶ Start';
-  if (on) { audio(); state.last = performance.now(); $('result').style.display = 'none'; }
-}
-function barRun(b) { return state.run.bars[b] || (state.run.bars[b] = { ok: 0, bad: 0 }); }
-function judge(text, color) { const j = $('judge'); j.textContent = text; j.style.color = color; }
+const bassBar = b => (b >= 21 && b <= 28) || (b >= 47 && b <= 91) || b >= 109;   // linke Hand im Bassschlüssel
+const isBass = (bar, hand) => hand === 1 && bassBar(bar);
 
-function hit(n, ms) {
-  n.done = true;
-  const r = state.run; r.total++; r.hit++; state.streak++;
-  barRun(n.bar).ok++;
-  if (ms === null) { n.result = 'ok'; judge('✔ richtig', '#7ee787'); return; }
-  if (Math.abs(ms) <= PERFECT) { r.perfect++; n.result = 'ok'; judge('✔ perfekt', '#7ee787'); }
-  else {
-    const late = ms > 0; r[late ? 'late' : 'early']++; n.result = 'meh';
-    const label = Math.abs(ms) <= GOOD ? 'gut, etwas ' : 'deutlich ';
-    judge(`${label}${late ? 'zu spät' : 'zu früh'} (${Math.round(Math.abs(ms))} ms)`, '#ffd166');
-  }
+// Tonhöhe -> Stufe auf dem Notensystem und Vorzeichen (Tonart: zwei b)
+function spell(p) {
+  const map = [[0,0],[0,1],[1,0],[2,-1],[2,0],[3,0],[3,1],[4,0],[5,-1],[5,0],[6,-1],[6,0]][p % 12];
+  return { step: (Math.floor(p / 12) - 1) * 7 + map[0], alter: map[1] };
 }
-function wrong(p) {
-  state.run.wrong++; state.streak = 0;
-  barRun(Math.min(SONG.barCount, Math.max(1, Math.floor(Math.max(state.pos, startPos()) / 6) + 1))).bad++;
-  flashes.set(p, { color: '#ff5d5d', until: performance.now() + 350 });
-  judge('✘ falsche Taste: ' + NAMES[p % 12], '#ff7b7b');
-}
-// Nächste fällige Töne im Wartemodus (alle mit gleichem Einsatz)
-function waitingGroup() {
-  const first = state.notes.find(n => mine(n) && !n.done);
-  return first ? state.notes.filter(n => mine(n) && !n.done && n.t === first.t) : [];
-}
+const staffY = (sys, hand) => sys * SYS + (hand ? LOWER : TOP);
+const noteY = (sys, hand, bass, step) => staffY(sys, hand) + 4 * GAP - (step - (bass ? 18 : 30)) * GAP / 2;
 
-function noteOn(p, velocity) {
-  down.set(p, velocity);
-  if (!state.playing || mode() === 'listen') return;
-  const r = rate(state.pos);
-  if (mode() === 'wait') {
-    const group = waitingGroup();
-    const due = group.length && group[0].t - state.pos <= r * 0.4;   // kurz davor zählt
-    const n = due && group.find(x => x.p === p);
-    if (n) { state.pos = Math.max(state.pos, n.t); hit(n, null); flashes.set(p, { color: '#7ee787', until: performance.now() + 200 }); }
-    else wrong(p);
+function clef(x, y, bass) {
+  if (bass) {
+    el('path', { d: `M${x-7} ${y+11} C${x-6} ${y-3} ${x+13} ${y-2} ${x+12} ${y+13} C${x+11} ${y+27} ${x} ${y+33} ${x-8} ${y+36}`, fill: 'none', stroke: INK, 'stroke-width': 2.6 });
+    el('circle', { cx: x - 4, cy: y + 11, r: 3.6, fill: INK });
+    el('circle', { cx: x + 17, cy: y + 5, r: 2, fill: INK });
+    el('circle', { cx: x + 17, cy: y + 15, r: 2, fill: INK });
   } else {
-    let best = null, bestMs = WINDOW;
-    for (const n of state.notes) {
-      if (n.done || n.p !== p || !mine(n)) continue;
-      const ms = (state.pos - n.t) / r * 1000;
-      if (Math.abs(ms) <= Math.abs(bestMs)) { best = n; bestMs = ms; }
-    }
-    if (best) hit(best, bestMs); else wrong(p);
+    el('path', { d: `M${x+1} ${y+30} C${x-7} ${y+22} ${x+7} ${y+17} ${x+9} ${y+28} C${x+11} ${y+42} ${x-13} ${y+43} ${x-12} ${y+27} C${x-11} ${y+15} ${x+9} ${y+8} ${x+8} ${y-6} C${x+7} ${y-20} ${x-4} ${y-10} ${x-2} ${y+4} L${x+5} ${y+48} C${x+7} ${y+58} ${x-5} ${y+60} ${x-6} ${y+52}`, fill: 'none', stroke: INK, 'stroke-width': 2 });
   }
-  hud();
 }
-function noteOff(p) { down.delete(p); }
-
-function update(dt) {
-  const r = rate(state.pos);
-  let next = state.pos + dt * r;
-  if (mode() === 'wait') {
-    const group = waitingGroup();
-    if (group.length) next = Math.min(next, group[0].t);
-  }
-  state.pos = next;
-
-  if ($('metro').checked || state.pos < startPos())
-    while (state.metroAt <= state.pos) {
-      if (state.metroAt % 2 === 0) tone(state.metroAt % 6 === 0 ? 100 : 93, 0.06, 0.12, 'square');
-      state.metroAt++;
-    }
-  else state.metroAt = Math.ceil(state.pos);
-
-  for (const n of state.notes) {
-    if (n.t > state.pos) break;
-    const own = mine(n) && mode() !== 'listen';
-    if (!n.sounded) {
-      n.sounded = true;
-      if (!own && (mode() === 'listen' || $('accomp').checked)) tone(n.p, Math.max(0.25, n.d / r), 0.09);
-    }
-    if (mode() === 'tempo' && own && !n.done && (state.pos - n.t) / r * 1000 > WINDOW) {
-      n.done = true; n.result = 'miss';
-      state.run.total++; state.run.missed++; state.streak = 0;
-      barRun(n.bar).bad++;
-      judge('✘ ausgelassen', '#ff7b7b');
-      hud();
-    }
-  }
-  const tail = mode() === 'wait' ? 1 : r * WINDOW / 1000 + 1;
-  if (state.pos >= endPos() + tail && !waitingLeft()) finish();
-}
-function waitingLeft() { return mode() === 'wait' && waitingGroup().length > 0; }
-
-function accuracy() {
-  const r = state.run, all = r.total + r.wrong;
-  return all ? Math.round(r.hit / all * 100) : null;
-}
-function finish() {
-  const r = state.run, acc = accuracy();
-  if (mode() !== 'listen' && acc !== null) {
-    // Je Takt gleitender Wert 0..1; bleibt im Browser gespeichert
-    for (const b in r.bars) {
-      const x = r.bars[b], v = x.ok / (x.ok + x.bad);
-      stats[b] = stats[b] === undefined ? v : stats[b] * 0.5 + v * 0.5;
-    }
-    try { localStorage.setItem(STORE, JSON.stringify(stats)); } catch (e) {}
-    paintBars();
-  }
-  const worst = Object.keys(r.bars).filter(b => r.bars[b].bad)
-    .sort((a, b) => r.bars[b].bad - r.bars[a].bad).slice(0, 5);
-  let faster = '';
-  if ($('ramp').checked && acc !== null && acc >= 90 && +$('speed').value < 120) {
-    $('speed').value = +$('speed').value + 5; speedLabel();
-    faster = `<br>Neues Tempo: <b>${$('speed').value} %</b>`;
-  }
-  const again = $('loop').checked;
-  const text = acc === null ? 'Fertig.' :
-    `<b style="font-size:28px">${acc} %</b><br>` +
-    (mode() === 'tempo'
-      ? `perfekt ${r.perfect} · zu früh ${r.early} · zu spät ${r.late} · ausgelassen ${r.missed} · falsch ${r.wrong}`
-      : `richtig ${r.hit} · falsch ${r.wrong}`) +
-    (worst.length ? `<br>Hakt noch in Takt: ${worst.join(', ')}` : '') + faster;
-  prepare();
-  $('result').innerHTML = text; $('result').style.display = 'block';
-  if (!again) setPlaying(false);
-  else setTimeout(() => { $('result').style.display = 'none'; }, 2500);
+function sign(x, y, alter, parent, color) {
+  text(x, y + (alter < 0 ? 4 : 6), alter < 0 ? '♭' : alter > 0 ? '♯' : '♮', 19, color, parent);
 }
 
-/* ---------- Anzeige ---------- */
-function hud() {
-  const acc = accuracy();
-  $('acc').textContent = acc === null ? '–' : acc + ' %';
-  $('streak').textContent = state.streak;
+// Ein Akkord einer Stimme
+function chord(c) {
+  const { notes, sys, hand, bass, x, dur, up, color, accidentals } = c;
+  const g = el('g', {});
+  const ys = notes.map(n => noteY(sys, hand, bass, spell(n.p).step));
+  const top = Math.min(...ys), bottom = Math.max(...ys);
+  const sy = staffY(sys, hand);
+  for (let y = sy - GAP; y >= top - 1; y -= GAP) line(x - 10, y, x + 10, y, 1, color, g);
+  for (let y = sy + 5 * GAP; y <= bottom + 1; y += GAP) line(x - 10, y, x + 10, y, 1, color, g);
+  notes.forEach((n, i) => {
+    const { step, alter } = spell(n.p);
+    const expected = accidentals[step] !== undefined ? accidentals[step] : ([2, 6].includes(step % 7) ? -1 : 0);
+    if (alter !== expected) sign(x - 14, ys[i], alter, g, color);
+    accidentals[step] = alter;
+    el('ellipse', { cx: x, cy: ys[i], rx: 6.3, ry: 4.7, transform: `rotate(-18 ${x} ${ys[i]})`,
+      fill: dur >= 6 ? 'none' : color, stroke: color, 'stroke-width': dur >= 6 ? 2 : 0.5 }, g);
+    if (dur === 3 || dur === 6) el('circle', { cx: x + 11, cy: ys[i] - 2, r: 2, fill: color }, g);
+    if ($('names').checked) text(x + 15, ys[i] + 4, NAMES[n.p % 12], 10, '#2456d6', g);
+  });
+  const sx = up ? x + 5.8 : x - 5.8;
+  const end = up ? top - 32 : bottom + 32;
+  return { g, sx, end, from: up ? bottom : top, up, color, top, bottom };
 }
-function speedLabel() { $('speedText').textContent = `${$('speed').value} % (♩=${Math.round(SONG.bpm * $('speed').value / 100)})`; }
-function paintBars() {
-  const f = +$('from').value, t = +$('to').value;
-  [...$('bars').children].forEach((el, i) => {
-    const v = stats[i + 1];
-    el.style.background = v === undefined ? '#353a50' : `hsl(${Math.round(v * v * 120)},65%,45%)`;
-    el.style.opacity = i + 1 >= f && i + 1 <= t ? 1 : 0.3;
+
+function render() {
+  const box = $('score');
+  box.textContent = ''; heads.clear();
+  perLine = $('scroll').clientWidth < 700 ? 2 : 4;
+  const first = from(), count = to() - first + 1, systems = Math.ceil(count / perLine);
+  const width = perLine === 2 ? 540 : WIDTH;
+  svg = el('svg', { viewBox: `0 0 ${width} ${systems * SYS}` }, box);
+  cursor = el('rect', { width: 26, rx: 6, fill: '#2456d6', opacity: 0.16, height: 0 });
+  const barW = (width - LEFT - 8) / perLine;
+
+  for (let s = 0; s < systems; s++) {
+    for (let hand = 0; hand < 2; hand++) {
+      const y = staffY(s, hand), bass = isBass(first + s * perLine, hand);
+      const endX = LEFT + barW * Math.min(perLine, count - s * perLine);
+      for (let i = 0; i < 5; i++) line(8, y + i * GAP, endX, y + i * GAP, 1, '#77756e');
+      clef(26, y, bass);
+      sign(48, y + (bass ? 3 : 2) * GAP, -1);        // H -> B
+      sign(57, y + (bass ? 1.5 : 0.5) * GAP, -1);    // E -> Es
+    }
+    line(8, s * SYS + TOP, 8, s * SYS + LOWER + 4 * GAP, 2);
+  }
+
+  for (let i = 0; i < count; i++) {
+    const bar = first + i, sys = Math.floor(i / perLine), x0 = LEFT + barW * (i % perLine), start = (bar - 1) * 6;
+    const xAt = t => x0 + 24 + (t - start) * (barW - 36) / 6;
+    line(x0 + barW, sys * SYS + TOP, x0 + barW, sys * SYS + LOWER + 4 * GAP, 1, '#77756e');
+    text(x0 + 6, sys * SYS + TOP - 40, bar, 12, '#77756e');
+
+    for (let hand = 0; hand < 2; hand++) {
+      const bass = isBass(bar, hand), y = staffY(sys, hand), accidentals = {};
+      // Schlüsselwechsel innerhalb einer Zeile
+      if (hand === 1 && i % perLine && isBass(bar - 1, 1) !== bass)
+        text(x0 + 8, y - 6, bass ? 'Bass' : 'Violin', 12, '#a3150a');
+      const color = +$('hand').value === 2 || +$('hand').value === hand ? INK : GREY;
+      const here = SONG.notes.filter(n => n.hand === hand && n.t < start + 6 && n.t + n.d > start);
+      if (!here.length) { el('rect', { x: x0 + barW / 2 - 7, y: y + GAP, width: 14, height: 5, fill: color }); continue; }
+
+      const held = here.filter(n => n.d > 6);
+      const normal = here.filter(n => n.d <= 6);
+      if (held.length) {
+        const c = chord({ notes: held, sys, hand, bass, x: xAt(start), dur: 6, up: false, color, accidentals });
+        line(c.sx, c.from, c.sx, c.end, 1.4, color);
+        held.forEach(n => {
+          const ny = noteY(sys, hand, bass, spell(n.p).step);
+          if (n.t === start) { if (!heads.has(n)) heads.set(n, c.g); }
+          if (n.t + n.d > start + 6)
+            el('path', { d: `M${xAt(start) + 14} ${ny + 6} Q${xAt(start) + barW / 2} ${ny + 18} ${x0 + barW + 14} ${ny + 6}`, fill: 'none', stroke: color, 'stroke-width': 1.5 });
+        });
+      }
+      const slots = [...new Set(normal.map(n => n.t))].sort((a, b) => a - b).map(t => {
+        const notes = normal.filter(n => n.t === t);
+        const mid = notes.reduce((a, n) => a + spell(n.p).step, 0) / notes.length;
+        return { t, notes, d: notes[0].d, mid };
+      });
+      for (let k = 0; k < slots.length; k++) {
+        const a = slots[k], b = slots[k + 1];
+        const beam = a.d === 1 && b && b.d === 1 && (a.t - start) % 2 === 0 && b.t === a.t + 1;
+        const pair = beam ? [a, b] : [a];
+        const up = held.length ? true : pair.reduce((s, p) => s + p.mid, 0) / pair.length < (bass ? 22 : 34);
+        const drawn = pair.map(p => {
+          const c = chord({ notes: p.notes, sys, hand, bass, x: xAt(p.t), dur: p.d, up, color, accidentals });
+          p.notes.forEach(n => heads.set(n, c.g));
+          return c;
+        });
+        if (beam) {
+          const end = up ? Math.min(drawn[0].end, drawn[1].end) : Math.max(drawn[0].end, drawn[1].end);
+          drawn.forEach(c => line(c.sx, c.from, c.sx, end, 1.4, color));
+          line(drawn[0].sx, end, drawn[1].sx, end, 4.5, color);
+          k++;
+        } else {
+          const c = drawn[0];
+          if (a.d < 6) line(c.sx, c.from, c.sx, c.end, 1.4, color);
+          else if (!held.length) line(c.sx, c.from, c.sx, c.end, 1.4, color);
+          if (a.d === 1) el('path', { d: `M${c.sx} ${c.end} q10 ${up ? 10 : -10} 5 ${up ? 20 : -20}`, fill: 'none', stroke: color, 'stroke-width': 2 });
+        }
+      }
+    }
+  }
+}
+
+function place(group) {          // Position eines Einsatzes im Notenbild
+  const i = group.bar - from(), sys = Math.floor(i / perLine);
+  const width = perLine === 2 ? 540 : WIDTH, barW = (width - LEFT - 8) / perLine;
+  return { sys, x: LEFT + barW * (i % perLine) + 24 + (group.t - (group.bar - 1) * 6) * (barW - 36) / 6 };
+}
+function moveCursor(group) {
+  if (!group) { cursor.setAttribute('height', 0); return; }
+  const { sys, x } = place(group);
+  cursor.setAttribute('x', x - 13);
+  cursor.setAttribute('y', sys * SYS + TOP - 30);
+  cursor.setAttribute('height', LOWER - TOP + 4 * GAP + 60);
+  const scale = svg.getBoundingClientRect().height / svg.viewBox.baseVal.height;
+  const top = sys * SYS * scale, view = $('scroll');
+  if (top < view.scrollTop || top + SYS * scale > view.scrollTop + view.clientHeight)
+    view.scrollTo({ top, behavior: 'smooth' });
+}
+function paint(note, color) {
+  const g = heads.get(note);
+  if (!g) return;
+  g.querySelectorAll('ellipse, circle, line, text').forEach(e => {
+    if (e.tagName === 'line') e.setAttribute('stroke', color);
+    else if (e.tagName === 'text') e.setAttribute('fill', color);
+    else { e.setAttribute('stroke', color); if (e.getAttribute('fill') !== 'none') e.setAttribute('fill', color); }
   });
 }
-function fitRange() {
-  let lo = 21, hi = 108;
-  if ($('zoom').value === 'auto' && state.notes.length) {
-    const ps = state.notes.map(n => n.p);
-    lo = Math.min.apply(null, ps) - 2; hi = Math.max.apply(null, ps) + 2;
-    while (hi - lo < 28) { lo--; hi++; }
-    lo = Math.max(21, lo); hi = Math.min(108, hi);
-    while (isBlack(lo)) lo--;
-    while (isBlack(hi)) hi++;
+
+/* ---------- Spielen ---------- */
+function reset() {
+  stopListening();
+  const f = Math.min(SONG.barCount, Math.max(1, Math.round(from()) || 1));
+  const t = Math.min(SONG.barCount, Math.max(f, Math.round(to()) || SONG.barCount));
+  $('from').value = f; $('to').value = t;
+  groups = [];
+  for (const n of SONG.notes) {
+    if (n.bar < f || n.bar > t || !mine(n)) continue;
+    let g = groups[groups.length - 1];
+    if (!g || g.t !== n.t) groups.push(g = { t: n.t, bar: n.bar, notes: [], got: new Set(), ms: null, missed: 0, wrong: 0, tempo: null });
+    g.notes.push(n);
   }
-  range = [lo, hi];
+  index = 0; finished = false;
+  $('feedback').style.display = 'none';
+  render();
+  $('scroll').scrollTop = 0;
+  moveCursor(groups[0]);
+  drawKeyboard();
 }
 
-const cv = $('cv'), g = cv.getContext('2d');
-let W = 0, H = 0, keys = {}, kbTop = 0;
-function layout() {
-  const dpr = window.devicePixelRatio || 1;
-  W = cv.clientWidth; H = cv.clientHeight;
-  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+function advance() {
+  const g = groups[index];
+  g.missed = g.notes.filter(n => !g.got.has(n.p)).length;
+  g.notes.forEach(n => paint(n, g.got.has(n.p) ? '#1d8a3b' : '#c4160a'));
+  index++;
+  if (index >= groups.length) { finish(); return; }
+  moveCursor(groups[index]);
+}
+const wants = (g, p) => g && !g.got.has(p) && g.notes.some(n => n.p === p);
+
+function noteOn(p, now) {
+  down.add(p);
+  if (timers.length) { drawKeyboard(); return; }
+  if (finished) {
+    // Der erste Ton des Abschnitts startet den nächsten Durchgang
+    if (!groups[0].notes.some(n => n.p === p)) { drawKeyboard(); return; }
+    reset(); down.add(p);
   }
-  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  let g = groups[index];
+  if (!g) return;
+  // Weitergespielt, obwohl vom aktuellen Einsatz noch etwas fehlt
+  if (!wants(g, p) && index > 0 && wants(groups[index + 1], p)) { advance(); g = groups[index]; }
+  if (wants(g, p)) {
+    if (g.ms === null) g.ms = now;
+    g.got.add(p);
+    if (g.notes.every(n => g.got.has(n.p))) advance();
+  } else if (index > 0 || g.got.size) {      // vor dem ersten richtigen Ton zählt nichts
+    g.wrong++;
+    flash(p);
+  }
+  drawKeyboard();
+}
+function noteOff(p) { down.delete(p); drawKeyboard(); }
+
+/* ---------- Auswertung ---------- */
+// Länge eines Schritts in Achteln; das Ritardando (Takt 109-112) darf langsamer sein
+function units(a, b) {
+  const slow = a.t >= 648 && a.t < 672 ? 1 - 0.3 * (a.t - 648) / 24 : 1;
+  return (b.t - a.t) / slow;
+}
+const median = list => { const s = [...list].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+
+function analyse() {
+  const steps = [];
+  for (let i = 0; i + 1 < groups.length; i++) {
+    const a = groups[i], b = groups[i + 1];
+    if (a.ms !== null && b.ms !== null) steps.push({ a, b, units: units(a, b), ms: b.ms - a.ms });
+  }
+  if (steps.length < 3) return null;
+  const beat = median(steps.map(s => s.ms / s.units));     // dein Tempo: ms pro Achtel
+  const bars = {};
+  let even = 0;
+  for (const s of steps) {
+    const ratio = s.ms / (s.units * beat);
+    if (ratio < 0.8) s.b.tempo = 'fast';
+    else if (ratio > 1.25) s.b.tempo = 'slow';
+    else even++;
+    const x = bars[s.a.bar] || (bars[s.a.bar] = { ms: 0, expected: 0 });
+    x.ms += s.ms; x.expected += s.units * beat;
+  }
+  const half = steps.length >> 1;
+  const drift = half > 3 ? median(steps.slice(half).map(s => s.ms / s.units)) / median(steps.slice(0, half).map(s => s.ms / s.units)) : 1;
+  return { bpm: Math.round(30000 / beat), score: Math.round(even / steps.length * 100), bars, drift };
+}
+
+function finish() {
+  finished = true;
+  moveCursor(null);
+  const r = analyse();
+  const items = [];
+  for (let b = from(); b <= to(); b++) {
+    const here = groups.filter(g => g.bar === b);
+    const parts = [];
+    const x = r && r.bars[b];
+    if (x) {
+      const ratio = x.ms / x.expected;
+      if (ratio < 0.87) parts.push(`<span class="fast">zu schnell (${Math.round((1 / ratio - 1) * 100)} %)</span>`);
+      else if (ratio > 1.15) parts.push(`<span class="slow">zu langsam (${Math.round((1 - 1 / ratio) * 100)} %)</span>`);
+      else {
+        const f = here.filter(g => g.tempo === 'fast').length, s = here.filter(g => g.tempo === 'slow').length;
+        if (f && s) parts.push('<span class="slow">ungleichmäßig</span>');
+        else if (f) parts.push('<span class="fast">ein Ton zu früh</span>');
+        else if (s) parts.push('<span class="slow">kurz gezögert</span>');
+      }
+    }
+    const wrong = here.reduce((a, g) => a + g.wrong, 0), missed = here.reduce((a, g) => a + g.missed, 0);
+    if (wrong) parts.push(`<span class="bad">${wrong}× falsche Taste</span>`);
+    if (missed) parts.push(`<span class="bad">${missed}× ausgelassen</span>`);
+    if (parts.length) items.push(`<li>Takt ${b}: ${parts.join(', ')}</li>`);
+  }
+  // Farben im Notenbild: orange zu früh, violett zu spät, rot Fehler
+  groups.forEach(g => g.notes.forEach(n => {
+    if (!g.got.has(n.p) || g.wrong) paint(n, '#c4160a');
+    else if (g.tempo) paint(n, g.tempo === 'fast' ? '#c25e00' : '#6a3fc4');
+  }));
+
+  let head = 'Durchgespielt.';
+  if (r) {
+    const key = `${from()}-${to()}-${$('hand').value}`;
+    let history = {};
+    try { history = JSON.parse(localStorage.getItem(HISTORY)) || {}; } catch (e) {}
+    const before = history[key];
+    history[key] = { score: r.score, bpm: r.bpm };
+    try { localStorage.setItem(HISTORY, JSON.stringify(history)); } catch (e) {}
+    head = `<b>Gleichmäßigkeit: ${r.score} %</b>` + (before ? ` (vorher ${before.score} %)` : '') +
+      ` · dein Tempo ♩ = ${r.bpm} (Original ${SONG.bpm})`;
+    if (r.drift < 0.9) head += '<br><span class="fast">Zum Ende hin wirst du schneller.</span>';
+    if (r.drift > 1.1) head += '<br><span class="slow">Zum Ende hin wirst du langsamer.</span>';
+  }
+  $('feedback').innerHTML = head + (items.length ? `<ul>${items.join('')}</ul>` : '<br>Keine Auffälligkeiten. 👏');
+  $('feedback').style.display = 'block';
+  $('feedback').scrollTop = 0;
+}
+
+/* ---------- Anhören ---------- */
+let ac = null, voices = [];
+function tone(p, at, dur) {
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = 'triangle';
+  o.frequency.value = 440 * Math.pow(2, (p - 69) / 12);
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(0.1, at + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  o.connect(g); g.connect(ac.destination);
+  o.start(at); o.stop(at + dur + 0.05);
+  voices.push(o);
+}
+function stopListening() {
+  timers.forEach(clearTimeout); timers = [];
+  voices.forEach(o => { try { o.stop(); } catch (e) {} }); voices = [];
+  $('listen').textContent = '▶ Anhören';
+}
+function listen() {
+  if (timers.length) { reset(); return; }
+  reset();
+  const C = window.AudioContext || window.webkitAudioContext;
+  if (!C || !groups.length) return;
+  ac = ac || new C(); ac.resume();
+  const sec = 60 / (SONG.bpm * 0.8) / 2;          // 80 % vom Originaltempo
+  const t0 = groups[0].t;
+  groups.forEach(g => {
+    const at = (g.t - t0) * sec;
+    g.notes.forEach(n => tone(n.p, ac.currentTime + 0.1 + at, Math.max(0.3, n.d * sec)));
+    timers.push(setTimeout(() => moveCursor(g), at * 1000 + 100));
+  });
+  timers.push(setTimeout(reset, (groups[groups.length - 1].t - t0 + 6) * sec * 1000));
+  $('listen').textContent = '■ Stopp';
+}
+
+/* ---------- Tastatur (optional) ---------- */
+const kb = $('kb'), ctx = kb.getContext('2d');
+let keys = {}, flashed = null;
+function flash(p) { flashed = p; setTimeout(() => { flashed = null; drawKeyboard(); }, 350); }
+function drawKeyboard() {
+  if (!$('showKb').checked) return;
+  const dpr = window.devicePixelRatio || 1, W = kb.clientWidth, H = kb.clientHeight;
+  kb.width = W * dpr; kb.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const ps = groups.flatMap(g => g.notes.map(n => n.p));
+  let lo = Math.min(...ps) - 2, hi = Math.max(...ps) + 2;
+  while (hi - lo < 28) { lo--; hi++; }
+  while (isBlack(lo)) lo--;
+  while (isBlack(hi)) hi++;
   let whites = 0;
-  for (let p = range[0]; p <= range[1]; p++) if (!isBlack(p)) whites++;
-  const ww = W / whites, kh = Math.min(170, H * 0.27);
-  kbTop = H - kh; keys = {};
-  let i = 0;
-  for (let p = range[0]; p <= range[1]; p++) {
-    if (isBlack(p)) keys[p] = { x: i * ww - ww * 0.3, w: ww * 0.6, h: kh * 0.62, black: true };
-    else { keys[p] = { x: i * ww, w: ww, h: kh, black: false }; i++; }
-  }
-}
-function draw() {
-  layout();
-  g.clearRect(0, 0, W, H);
-  const perUnit = kbTop / 10;                 // 10 Achtel sichtbar
-  const y = t => kbTop - (t - state.pos) * perUnit;
-
-  for (let p = range[0]; p <= range[1]; p++) if (p % 12 === 0) {
-    g.fillStyle = '#262a3a'; g.fillRect(keys[p].x, 0, 1, kbTop);
-  }
-  for (let b = Math.max(0, Math.floor(state.pos / 6)); b * 6 < state.pos + 11 && b <= SONG.barCount; b++) {
-    g.fillStyle = '#3a4058'; g.fillRect(0, y(b * 6), W, 1);
-    if (b < SONG.barCount) { g.fillStyle = '#6b7290'; g.font = '12px system-ui'; g.textAlign = 'left'; g.fillText(b + 1, 4, y(b * 6) - 4); }
-  }
-
-  const due = {};
-  const dueGroup = mode() === 'wait' ? waitingGroup() : [];
-  g.save(); g.beginPath(); g.rect(0, 0, W, kbTop); g.clip();
-  for (const n of state.notes) {
-    if (n.t > state.pos + 10) break;
-    const bottom = y(n.t), top = y(n.t + n.d) + 3;
-    const k = keys[n.p];
-    if (!k) continue;
-    if (state.pos >= n.t - 0.05 && state.pos < n.t + n.d * 0.9) due[n.p] = n.hand;
-    if (top > kbTop) continue;
-    const own = mine(n) || mode() === 'listen';
-    let color = COLORS[n.hand][k.black ? 1 : 0];
-    if (n.result === 'ok') color = '#d8ffe0';
-    if (n.result === 'meh') color = '#ffd166';
-    if (n.result === 'miss') color = '#ff5d5d';
-    g.globalAlpha = own ? 1 : 0.28;
-    g.fillStyle = color;
-    g.fillRect(k.x + 1, top, k.w - 2, bottom - top);
-    if ($('names').checked && own) {
-      g.fillStyle = '#08101a'; g.textAlign = 'center';
-      g.font = `bold ${Math.max(9, Math.min(15, k.w * 0.52))}px system-ui`;
-      g.fillText(NAMES[n.p % 12], k.x + k.w / 2, bottom - 5);
-    }
-    g.globalAlpha = 1;
-  }
-  g.restore();
-  for (const n of dueGroup) if (n.t <= state.pos + 0.05) due[n.p] = n.hand;
-
-  const now = performance.now();
-  for (const black of [false, true]) for (let p = range[0]; p <= range[1]; p++) {
-    const k = keys[p];
+  for (let p = lo; p <= hi; p++) if (!isBlack(p)) whites++;
+  const ww = W / whites; keys = {};
+  for (let p = lo, i = 0; p <= hi; p++)
+    keys[p] = isBlack(p) ? { x: i * ww - ww * 0.3, w: ww * 0.6, h: H * 0.62, black: true } : { x: i++ * ww, w: ww, h: H, black: false };
+  const next = new Set(!finished && groups[index] ? groups[index].notes.map(n => n.p) : []);
+  for (const black of [false, true]) for (const p in keys) {
+    const k = keys[p], n = +p;
     if (k.black !== black) continue;
-    let color = black ? '#1a1c24' : '#f4f4f8';
-    if (due[p] !== undefined) color = COLORS[due[p]][0];
-    if (down.has(p)) color = '#b48cff';
-    const f = flashes.get(p);
-    if (f && f.until > now) color = f.color;
-    g.fillStyle = color; g.fillRect(k.x, kbTop, k.w, k.h);
-    g.strokeStyle = '#555'; g.strokeRect(k.x, kbTop, k.w, k.h);
-    if (p % 12 === 0 && !black) {
-      g.fillStyle = '#666'; g.textAlign = 'center'; g.font = '11px system-ui';
-      g.fillText('C' + (p / 12 - 1), k.x + k.w / 2, H - 6);
-    }
+    ctx.fillStyle = n === flashed ? '#e5483b' : down.has(n) ? '#8b6ad8' : next.has(n) ? '#4a7bf0' : black ? '#222' : '#fff';
+    ctx.fillRect(k.x, 0, k.w, k.h);
+    ctx.strokeStyle = '#888'; ctx.strokeRect(k.x, 0, k.w, k.h);
+    if (n % 12 === 0) { ctx.fillStyle = '#666'; ctx.font = '11px system-ui'; ctx.textAlign = 'center'; ctx.fillText('C' + (n / 12 - 1), k.x + k.w / 2, H - 6); }
   }
-  g.fillStyle = '#ff9f43'; g.fillRect(0, kbTop - 2, W, 2);
-  if (state.playing && state.pos < startPos()) {
-    g.fillStyle = '#eef'; g.textAlign = 'center'; g.font = 'bold 48px system-ui';
-    g.fillText(Math.ceil((startPos() - state.pos) / 2), W / 2, kbTop / 2);
-  }
-  $('bar').textContent = Math.min(SONG.barCount, Math.max(1, Math.floor(state.pos / 6) + 1));
-}
-function frame(now) {
-  if (state.playing) { update(Math.min(0.1, Math.max(0, (now - state.last) / 1000))); state.last = now; }
-  draw();
-  requestAnimationFrame(frame);
 }
 
 /* ---------- Eingabe ---------- */
 function onMidi(e) {
   const [status, p, v] = e.data, type = status & 0xf0;
-  if (type === 0x90 && v > 0) noteOn(p, v);
+  if (type === 0x90 && v > 0) noteOn(p, e.timeStamp || performance.now());
   else if (type === 0x80 || type === 0x90) noteOff(p);
 }
+function warn(message) { $('warn').textContent = message; $('warn').style.display = message ? 'block' : 'none'; }
 function connect(access) {
-  const inputs = [...access.inputs.values()];
+  const inputs = [...access.inputs.values()].filter(i => i.state !== 'disconnected');
   inputs.forEach(i => { i.onmidimessage = onMidi; });
-  $('midi').textContent = inputs.length ? '🎹 ' + inputs.map(i => i.name).join(', ') : '⚠️ Kein Piano gefunden';
+  warn(inputs.length ? '' : 'Kein Piano gefunden. Kabel prüfen und Piano einschalten.');
 }
 if (navigator.requestMIDIAccess)
   navigator.requestMIDIAccess().then(
     a => { connect(a); a.onstatechange = () => connect(a); },
-    () => { $('midi').textContent = '❌ MIDI-Zugriff abgelehnt'; });
-else $('midi').textContent = '❌ Kein MIDI – auf dem iPad „Web MIDI Browser“ verwenden';
+    () => warn('MIDI-Zugriff abgelehnt.'));
+else warn('Dieser Browser kann kein MIDI. Auf dem iPad bitte „Web MIDI Browser“ verwenden.');
 
-// Ersatz ohne Piano: Tasten auf dem Bildschirm antippen
-const touches = new Map();
-function keyAt(x, y) {
-  if (y < kbTop) return null;
-  for (const black of [true, false])
-    for (let p = range[0]; p <= range[1]; p++) {
-      const k = keys[p];
-      if (k.black === black && x >= k.x && x < k.x + k.w && y < kbTop + k.h) return p;
-    }
-  return null;
-}
-cv.addEventListener('pointerdown', e => {
-  const box = cv.getBoundingClientRect(), p = keyAt(e.clientX - box.left, e.clientY - box.top);
-  if (p === null) return;
-  touches.set(e.pointerId, p); tone(p, 0.5, 0.12); noteOn(p, 80);
-});
-['pointerup', 'pointercancel', 'pointerleave'].forEach(type => cv.addEventListener(type, e => {
-  if (touches.has(e.pointerId)) { noteOff(touches.get(e.pointerId)); touches.delete(e.pointerId); }
-}));
-
-$('play').onclick = () => setPlaying(!state.playing);
-$('restart').onclick = () => { prepare(); paintBars(); };
-['mode', 'hand', 'from', 'to'].forEach(id => $(id).onchange = () => { setPlaying(false); prepare(); paintBars(); });
-$('zoom').onchange = fitRange;
-$('speed').oninput = speedLabel;
-$('reset').onclick = () => {
-  if (!confirm('Gespeicherten Fortschritt wirklich löschen?')) return;
-  stats = {}; try { localStorage.removeItem(STORE); } catch (e) {} paintBars();
-};
-document.addEventListener('keydown', e => {
-  if (e.code === 'Space') { e.preventDefault(); setPlaying(!state.playing); }
+kb.addEventListener('pointerdown', e => {
+  const box = kb.getBoundingClientRect(), x = e.clientX - box.left, y = e.clientY - box.top;
+  const hit = Object.keys(keys).map(Number).filter(p => x >= keys[p].x && x < keys[p].x + keys[p].w && y < keys[p].h)
+    .sort((a, b) => keys[b].black - keys[a].black)[0];
+  if (hit === undefined) return;
+  noteOn(hit, performance.now());
+  setTimeout(() => noteOff(hit), 200);
 });
 
-for (let i = 1; i <= SONG.barCount; i++) {
-  const el = document.createElement('i');
-  el.onclick = () => {
-    setPlaying(false);
-    $('from').value = i; $('to').value = Math.min(SONG.barCount, i + 3); $('loop').checked = true;
-    prepare(); paintBars();
-  };
-  $('bars').appendChild(el);
-}
+$('restart').onclick = reset;
+$('listen').onclick = listen;
+$('from').onchange = $('to').onchange = $('hand').onchange = $('names').onchange = reset;
+$('showKb').onchange = () => { kb.style.display = $('showKb').checked ? 'block' : 'none'; drawKeyboard(); };
 $('from').max = $('to').max = SONG.barCount;
-$('to').value = SONG.barCount;
-speedLabel(); prepare(); paintBars();
-requestAnimationFrame(frame);
+window.addEventListener('resize', () => {
+  if ((($('scroll').clientWidth < 700) ? 2 : 4) !== perLine) reset(); else drawKeyboard();
+});
+reset();
 </script>
 </body>
 </html>
