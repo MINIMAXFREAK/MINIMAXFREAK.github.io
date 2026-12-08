@@ -28,6 +28,7 @@
   <button id="restart">↺ Zum Anfang</button>
   <label>Takt <input id="from" type="number" min="1" value="1"> bis <input id="to" type="number" min="1" value="20"></label>
   <label>Hand <select id="hand"><option value="2">beide</option><option value="0">rechts</option><option value="1">links</option></select></label>
+  <label>Zieltempo ♩ = <input id="target" type="number" min="30" max="240" value="130"></label>
   <button id="listen">▶ Anhören</button>
   <label><input id="showKb" type="checkbox"> Tastatur</label>
   <label><input id="names" type="checkbox"> Notennamen</label>
@@ -51,6 +52,7 @@ let index = 0;       // nächster erwarteter Einsatz
 let finished = false;
 let timers = [];     // läuft "Anhören"
 const down = new Set();
+const target = () => Math.min(240, Math.max(30, Math.round(+$('target').value) || 130));
 
 const from = () => +$('from').value, to = () => +$('to').value;
 const mine = n => +$('hand').value === 2 || n.hand === +$('hand').value;
@@ -350,7 +352,7 @@ function finish() {
     history[key] = { score: r.score, bpm: r.bpm };
     try { localStorage.setItem(HISTORY, JSON.stringify(history)); } catch (e) {}
     head = `<b>Gleichmäßigkeit: ${r.score} %</b>` + (before ? ` (vorher ${before.score} %)` : '') +
-      ` · dein Tempo ♩ = ${r.bpm} (Original ${SONG.bpm})`;
+      ` · dein Tempo ♩ = ${r.bpm} (Ziel ${target()})`;
     if (r.drift < 0.9) head += '<br><span class="fast">Zum Ende hin wirst du schneller.</span>';
     if (r.drift > 1.1) head += '<br><span class="slow">Zum Ende hin wirst du langsamer.</span>';
   }
@@ -383,7 +385,7 @@ function listen() {
   const C = window.AudioContext || window.webkitAudioContext;
   if (!C || !groups.length) return;
   ac = ac || new C(); ac.resume();
-  const sec = 60 / (SONG.bpm * 0.8) / 2;          // 80 % vom Originaltempo
+  const sec = 60 / target() / 2;                  // Sekunden pro Achtel
   const t0 = groups[0].t;
   groups.forEach(g => {
     const at = (g.t - t0) * sec;
@@ -450,6 +452,12 @@ kb.addEventListener('pointerdown', e => {
   setTimeout(() => noteOff(hit), 200);
 });
 
+try { $('target').value = localStorage.getItem('klavier.target') || 130; } catch (e) {}
+$('target').onchange = () => {
+  $('target').value = target();
+  try { localStorage.setItem('klavier.target', target()); } catch (e) {}
+  reset();
+};
 $('restart').onclick = reset;
 $('listen').onclick = listen;
 $('from').onchange = $('to').onchange = $('hand').onchange = $('names').onchange = reset;
