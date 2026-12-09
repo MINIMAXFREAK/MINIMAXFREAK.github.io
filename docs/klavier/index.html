@@ -239,7 +239,7 @@ function reset() {
     if (!g || g.t !== n.t) groups.push(g = { t: n.t, bar: n.bar, notes: [], got: new Set(), ms: null, missed: 0, wrong: 0, tempo: null });
     g.notes.push(n);
   }
-  index = 0; finished = false;
+  index = 0; finished = false; behind = [];
   $('feedback').style.display = 'none';
   render();
   $('scroll').scrollTop = 0;
@@ -247,10 +247,11 @@ function reset() {
   drawKeyboard();
 }
 
+let behind = [];     // übersprungene Einsätze, bei denen noch ein Ton fehlt (z. B. andere Hand etwas später)
 function advance() {
   const g = groups[index];
-  g.missed = g.notes.filter(n => !g.got.has(n.p)).length;
   g.notes.forEach(n => paint(n, g.got.has(n.p) ? '#1d8a3b' : '#c4160a'));
+  if (g.notes.some(n => !g.got.has(n.p))) behind = behind.concat(g).slice(-4);
   index++;
   if (index >= groups.length) { finish(); return; }
   moveCursor(groups[index]);
@@ -268,14 +269,22 @@ function noteOn(p, now) {
   let g = groups[index];
   if (!g) return;
   // Weitergespielt, obwohl vom aktuellen Einsatz noch etwas fehlt
-  if (!wants(g, p) && index > 0 && wants(groups[index + 1], p)) { advance(); g = groups[index]; }
+  if (!wants(g, p) && (index > 0 || g.got.size) && wants(groups[index + 1], p)) { advance(); g = groups[index]; }
   if (wants(g, p)) {
     if (g.ms === null) g.ms = now;
     g.got.add(p);
     if (g.notes.every(n => g.got.has(n.p))) advance();
-  } else if (index > 0 || g.got.size) {      // vor dem ersten richtigen Ton zählt nichts
-    g.wrong++;
-    flash(p);
+  } else {
+    // Ton gehört zu einem eben übersprungenen Einsatz? Dann nachträglich gutschreiben.
+    const late = behind.find(x => wants(x, p));
+    if (late) {
+      late.got.add(p);
+      late.notes.filter(n => n.p === p).forEach(n => paint(n, '#1d8a3b'));
+      behind = behind.filter(x => x.notes.some(n => !x.got.has(n.p)));
+    } else if (index > 0 || g.got.size) {      // vor dem ersten richtigen Ton zählt nichts
+      g.wrong++;
+      flash(p);
+    }
   }
   drawKeyboard();
 }
@@ -332,7 +341,7 @@ function finish() {
         else if (s) parts.push('<span class="slow">kurz gezögert</span>');
       }
     }
-    const wrong = here.reduce((a, g) => a + g.wrong, 0), missed = here.reduce((a, g) => a + g.missed, 0);
+    const wrong = here.reduce((a, g) => a + g.wrong, 0), missed = here.reduce((a, g) => a + g.notes.filter(n => !g.got.has(n.p)).length, 0);
     if (wrong) parts.push(`<span class="bad">${wrong}× falsche Taste</span>`);
     if (missed) parts.push(`<span class="bad">${missed}× ausgelassen</span>`);
     if (parts.length) items.push(`<li>Takt ${b}: ${parts.join(', ')}</li>`);
