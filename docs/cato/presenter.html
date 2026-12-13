@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Referentenansicht – Cato</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/folien.css">
+<link rel="stylesheet" href="css/presenter.css">
+</head>
+<body class="referent">
+<header><div id="nr">Warte auf das Hauptfenster …</div><div id="name"></div><div id="warn"></div><div id="uhr">0:00</div></header>
+<main>
+  <section><h3>Jetzt</h3><div id="jetzt" class="bild"></div></section>
+  <aside>
+    <section id="danach-teil"><h3>Als Nächstes</h3><div id="danach" class="bild"></div></section>
+    <article><span class="tools"><button id="minus">A−</button> <button id="plus">A+</button></span><h3>Notizen</h3><div id="notiz"></div></article>
+  </aside>
+</main>
+<footer>
+  <button data-cmd="zurueck">◀ Zurück</button>
+  <button data-cmd="weiter" class="gross">Weiter ▶</button>
+  <button data-cmd="schwarz">Schwarz (B)</button>
+  <button id="b-uebersicht">Übersicht (G)</button>
+  <button data-cmd="uhrNull">Stoppuhr zurücksetzen</button>
+</footer>
+<div id="uebersicht"></div>
+<div id="hilfe"></div>
+
+<script src="js/folien.js"></script>
+<script src="js/gemeinsam.js"></script>
+<script src="js/referent.js"></script>
+</body>
+</html>
