@@ -41,7 +41,7 @@ const SONG = (() => {
   add('F5+Bb5+D6:2 D6:1 D6:1 C6:1 Bb5:1', q('F4','D5','Bb4'));
   add('Eb5+G5+C6:2 C6:1 C6:1 D6:1 C6:1', q('Eb4','C5','G4'));
   add('D5+G5+Bb5:2 A5:1 Bb5:1 G5:2', q('D4','Bb4','G4'));         // 20
-  add(S, L); add(C, 'A4:1 G4:1 A4:2 G4:2'); add(So, L); add(Co, Lc); // 21-24
+  add(S, L); add(C, Lc); add(So, L); add(Co, Lc); // 21-24
   for (let i = 0; i < 3; i++) add(M, rest);                       // 25-27 (Haltetöne unten)
   add(M, rest);                                                   // 28
   ['G5','F5','Eb5','D5','Eb5+G5','D5+F5','C5+Eb5','G4+D5']

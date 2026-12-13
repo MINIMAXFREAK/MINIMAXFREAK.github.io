@@ -38,7 +38,8 @@
 <div id="scroll"><div id="score"></div></div>
 <canvas id="kb"></canvas>
 
-<script src="song.js?v=2"></script>
+<script src="song.js?v=3"></script>
+<script src="log.js?v=1"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -229,6 +230,7 @@ function paint(note, color) {
 /* ---------- Spielen ---------- */
 function reset() {
   stopListening();
+  if (groups.length && !finished && (index > 0 || groups[0].got.size)) record(false);
   const f = Math.min(SONG.barCount, Math.max(1, Math.round(from()) || 1));
   const t = Math.min(SONG.barCount, Math.max(f, Math.round(to()) || SONG.barCount));
   $('from').value = f; $('to').value = t;
@@ -247,6 +249,14 @@ function reset() {
   drawKeyboard();
 }
 
+// Durchgang fuers Protokoll: je Einsatz [Takt, Achtel, ms ab Start, falsche, fehlende, Tempo]
+function record(complete, result) {
+  const t0 = groups[0].ms;
+  LOG.run(Object.assign({ complete, from: groups[0].bar, to: groups[groups.length - 1].bar, hand: +$('hand').value, target: target(),
+    reached: groups[Math.max(0, index - 1)].bar,
+    groups: groups.slice(0, index + 1).map(g => [g.bar, g.t, g.ms === null ? null : Math.round(g.ms - t0), g.wrong,
+      g.notes.filter(n => !g.got.has(n.p)).map(n => n.p), g.tempo]) }, result));
+}
 let behind = [];     // übersprungene Einsätze, bei denen noch ein Ton fehlt (z. B. andere Hand etwas später)
 function advance() {
   const g = groups[index];
@@ -260,17 +270,19 @@ const wants = (g, p) => g && !g.got.has(p) && g.notes.some(n => n.p === p);
 
 function noteOn(p, now) {
   down.add(p);
-  if (timers.length) { drawKeyboard(); return; }
+  if (timers.length) { drawKeyboard(); return [0, 'listen']; }
   if (finished) {
     // Der erste Ton des Abschnitts startet den nächsten Durchgang
-    if (!groups[0].notes.some(n => n.p === p)) { drawKeyboard(); return; }
+    if (!groups[0].notes.some(n => n.p === p)) { drawKeyboard(); return [0, 'free']; }
     reset(); down.add(p);
   }
   let g = groups[index];
-  if (!g) return;
+  if (!g) return [0, 'free'];
   // Weitergespielt, obwohl vom aktuellen Einsatz noch etwas fehlt
   if (!wants(g, p) && (index > 0 || g.got.size) && wants(groups[index + 1], p)) { advance(); g = groups[index]; }
+  let result = [g.bar, 'free'];
   if (wants(g, p)) {
+    result = [g.bar, 'ok'];
     if (g.ms === null) g.ms = now;
     g.got.add(p);
     if (g.notes.every(n => g.got.has(n.p))) advance();
@@ -278,15 +290,18 @@ function noteOn(p, now) {
     // Ton gehört zu einem eben übersprungenen Einsatz? Dann nachträglich gutschreiben.
     const late = behind.find(x => wants(x, p));
     if (late) {
+      result = [late.bar, 'late'];
       late.got.add(p);
       late.notes.filter(n => n.p === p).forEach(n => paint(n, '#1d8a3b'));
       behind = behind.filter(x => x.notes.some(n => !x.got.has(n.p)));
     } else if (index > 0 || g.got.size) {      // vor dem ersten richtigen Ton zählt nichts
       g.wrong++;
       flash(p);
+      result = [g.bar, 'wrong'];
     }
   }
   drawKeyboard();
+  return result;
 }
 function noteOff(p) { down.delete(p); drawKeyboard(); }
 
@@ -365,6 +380,8 @@ function finish() {
     if (r.drift < 0.9) head += '<br><span class="fast">Zum Ende hin wirst du schneller.</span>';
     if (r.drift > 1.1) head += '<br><span class="slow">Zum Ende hin wirst du langsamer.</span>';
   }
+  record(true, { score: r && r.score, bpm: r && r.bpm, drift: r && Math.round(r.drift * 100) / 100,
+    feedback: items.map(s => s.replace(/<[^>]+>/g, '')) });
   $('feedback').innerHTML = head + (items.length ? `<ul>${items.join('')}</ul>` : '<br>Keine Auffälligkeiten. 👏');
   $('feedback').style.display = 'block';
   $('feedback').scrollTop = 0;
@@ -437,8 +454,10 @@ function drawKeyboard() {
 /* ---------- Eingabe ---------- */
 function onMidi(e) {
   const [status, p, v] = e.data, type = status & 0xf0;
-  if (type === 0x90 && v > 0) noteOn(p, e.timeStamp || performance.now());
-  else if (type === 0x80 || type === 0x90) noteOff(p);
+  if (type === 0x90 && v > 0) {
+    const [bar, status] = noteOn(p, e.timeStamp || performance.now());
+    LOG.note(p, v, bar, status);
+  } else if (type === 0x80 || type === 0x90) { noteOff(p); LOG.note(p, 0); }
 }
 function warn(message) { $('warn').textContent = message; $('warn').style.display = message ? 'block' : 'none'; }
 function connect(access) {
