@@ -163,7 +163,7 @@ Seine Geschichte stellt uns bis heute eine Frage: Wann ist ein Kompromiss klug, 
 
 Vielen Dank für eure Aufmerksamkeit.`,
       html: bild(13, 50) + schatten('u') + text('lu', akt('IV') + h('Tod in Utica') +
-          klick(1, p('„Nur Tyrannen haben Gnade auszuüben.“', 'zitat') + p('Er lehnt Caesars Begnadigung ab.') + p('Kein gesichertes Zitat, sinngemäß nach der Überlieferung', 'klein')), 820) +
+          klick(1, p('„Nur Tyrannen haben Gnade auszuüben.“', 'zitat') + p('Er lehnt Caesars Begnadigung ab.')), 820) +
         klick(2, bild(14, 50) + schatten('r') + text('ro', akt('V') + h('Dante') + p('Cato als Wächter am Läuterungsberg'), 470)) +
         klick(3, bild(15, 50) + schatten('u') + text('lu', akt('V') + h('USA') + p('1778: Washington lässt das Drama „Cato“ aufführen.'), 760)) +
         klick(4, bild(16, 50) + '<div class="frageblock">' + akt('V') + p('Wann ist ein Kompromiss klug –<br>und ab wann verrät man sich selbst?', 'schlussfrage') + '</div>') },
