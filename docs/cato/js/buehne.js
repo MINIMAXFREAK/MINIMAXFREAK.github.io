@@ -26,13 +26,19 @@
   const vorrat = new Map();
   function ladeVor(f) {
     [f + 1, f + 2, f - 1].forEach((n) => {
-      if (n < 1 || n >= C.folien.length || vorrat.has(n)) return;
-      const img = new Image();
-      img.src = 'media/szenen/' + String(n + 1).padStart(2, '0') + '.webp';
-      img.decode().catch(() => null);
-      vorrat.set(n, img);
+      if (n < 1 || n >= C.folien.length) return;
+      (C.folien[n].html.match(/media\/szenen\/\d+\.webp/g) || []).forEach((src) => {
+        if (vorrat.has(src)) return;
+        const img = new Image();
+        img.src = src;
+        img.decode().catch(() => null);
+        vorrat.set(src, img);
+      });
     });
   }
+
+  /* Rauch nur über Bildern, nicht über dem Startbild oder einer noch schwarzen Folie */
+  const mitRauch = (z) => z.f > 0 && !(C.folien[z.f].dunkel && z.k === 0);
 
   /* vor: true = vorwärts (mit Übergang), false = Sprung/zurück (direkt in den Endzustand) */
   function zeige(neu, vor) {
@@ -43,11 +49,12 @@
     if (alt && alt.f === z.f) {
       folieEl.classList.toggle('sofort', !vor);
       aufbau(folieEl, z.k);
+      C.rauch.schalte(mitRauch(z), 0);
     } else {
       let art = vor ? C.folien[z.f].uebergang || 'blende' : 'keiner';
       if (art === 'aufloesen' && !(alt && alt.f === 0 && C.hintergrund.aufloesen())) art = 'blende';
       if (art !== 'aufloesen') C.hintergrund.zeige();
-      C.rauch.schalte(z.f > 0, art === 'aufloesen' ? 4500 : 0);
+      C.rauch.schalte(mitRauch(z), art === 'aufloesen' ? 4500 : 0);
       const el = C.baueFolie(z.f, 0);
       const mein = ++wechsel;
       /* Das neue Bild muss entpackt sein, bevor es einblendet, sonst ruckelt oder flackert der Übergang */
