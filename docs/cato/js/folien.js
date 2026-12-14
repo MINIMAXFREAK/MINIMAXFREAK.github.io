@@ -37,10 +37,7 @@
 Es gibt Menschen, deren Leben sich nicht in Jahreszahlen erzählen lässt. Cato ist einer von ihnen. Deshalb bekommt ihr heute keine Aufzählung von Fakten, sondern eine Geschichte, erzählt als Comic. Denn er war ein Außenseiter in seiner eigenen Gesellschaft, und man versteht ihn nur, wenn man sich in seine Lage hineinversetzt. Sein Name: Marcus Porcius Cato. Auch bekannt als Cato der Jüngere.`,
       html: startbild },
 
-    { titel: 'Utica', uebergang: 'aufloesen', klicks: 1, dunkel: true, notiz: `(1:58)
-Die Folie ist zuerst schwarz.
-▶ KLICK: Bild
-
+    { titel: 'Utica', uebergang: 'aufloesen', notiz: `(1:58)
 Stellt euch eine Stadt in Nordafrika vor, im heutigen Tunesien. Sie heißt Utica, und wir schreiben das Jahr 46 vor Christus. In dieser Stadt sitzt ein Mann, der weiß, dass seine Welt gerade zusammengebrochen ist. Und der Mann, der das verursacht hat, bietet ihm trotzdem etwas an: Gnade. Er könnte weiterleben, er müsste es nur annehmen. Doch er lehnt ab.
 
 – PAUSE –
@@ -50,7 +47,7 @@ Damit ihr versteht, warum das so ungewöhnlich ist, muss ich kurz erklären, was
 – PAUSE –
 
 Schon das zeigt, was für ein Mensch das war: einer, der lieber starb, als sich von seinem größten Gegner begnadigen zu lassen. Von diesem Mann will ich euch heute erzählen, von seinem Leben und davon, wie er sich bis zum Ende treu geblieben ist. Dafür fangen wir ganz vorne an.`,
-      html: klick(1, bild(2, 0) + schatten('r') + text('ro mitte', akt('I') + h('Utica') + p('46 v. Chr., Nordafrika'), 430)) },
+      html: bild(2, 0) + schatten('r') + text('ro mitte', akt('I') + h('Utica') + p('46 v. Chr., Nordafrika'), 430) },
 
     { titel: 'Cato der Jüngere', notiz: `(0:44)
 Marcus Porcius Cato wurde 95 vor Christus geboren und starb 46 vor Christus in Utica, deshalb nennt man ihn auch „Uticensis“, den Mann aus Utica. Er stammte aus einer angesehenen Familie, sein Urgroßvater war Cato der Ältere, ebenfalls für seine strenge Moral bekannt. Deshalb sagt man „Cato der Jüngere“. Er wurde Politiker und einer der entschiedensten Verteidiger der Republik. Er war überzeugt, dass diese Ordnung geschützt werden muss, weil sie verhindert, dass ein Einzelner die ganze Macht an sich reißt. Genau daraus entstand sein Konflikt mit Caesar. Aber seine Überzeugungen reichen bis in seine Kindheit zurück.`,
@@ -134,10 +131,9 @@ Cato war inzwischen in Utica und hatte dort das Kommando über die Stadt. Nach d
 Warum? Weil er wusste, dass Caesar ihn begnadigen würde. Und genau das war für Cato das Problem.`,
       html: bild(12, 50) + schatten('u') + text('lu', akt('IV') + h('Evakuierung') + p('Er beschafft Schiffe für die Flucht. Er selbst bleibt.'), 660) },
 
-    { titel: 'Tod in Utica und Nachleben', klicks: 4, notiz: `(2:03) · Rückblende zum Anfang, Utica · 4 weitere Klicks
+    { titel: 'Tod in Utica und Nachleben', klicks: 3, notiz: `(2:03) · Rückblende zum Anfang, Utica · 3 weitere Klicks
 Damit sind wir wieder am Anfang unserer Geschichte. Cato ist in Utica, Caesar hat gesiegt, und die Republik, die Cato verteidigt hat, existiert praktisch nicht mehr. Eine Begnadigung hätte für ihn eine politische Bedeutung gehabt. Er hätte akzeptieren müssen, dass Caesar über sein Schicksal entscheidet und dass der Sieger dem Verlierer das Leben schenken darf. Diese Abhängigkeit wollte Cato nicht akzeptieren. Er nahm sich mit einem Schwert das Leben.
 
-▶ KLICK: Satz
 – STILLE, 5 Sekunden –
 
 Auf der Folie steht der Satz: „Nur Tyrannen haben Gnade auszuüben.“ Das ist kein gesichertes Zitat von Cato, sondern gibt sinngemäß wieder, wie die Überlieferung seine Entscheidung deutet.
@@ -163,10 +159,10 @@ Seine Geschichte stellt uns bis heute eine Frage: Wann ist ein Kompromiss klug, 
 
 Vielen Dank für eure Aufmerksamkeit.`,
       html: bild(13, 50) + schatten('u') + text('lu', akt('IV') + h('Tod in Utica') +
-          klick(1, p('„Nur Tyrannen haben Gnade auszuüben.“', 'zitat') + p('Er lehnt Caesars Begnadigung ab.')), 820) +
-        klick(2, bild(14, 50) + schatten('r') + text('ro', akt('V') + h('Dante') + p('Cato als Wächter am Läuterungsberg'), 470)) +
-        klick(3, bild(15, 50) + schatten('u') + text('lu', akt('V') + h('USA') + p('1778: Washington lässt das Drama „Cato“ aufführen.'), 760)) +
-        klick(4, bild(16, 50) + '<div class="frageblock">' + akt('V') + p('Wann ist ein Kompromiss klug –<br>und ab wann verrät man sich selbst?', 'schlussfrage') + '</div>') },
+          p('„Nur Tyrannen haben Gnade auszuüben.“', 'zitat') + p('Er lehnt Caesars Begnadigung ab.'), 820) +
+        klick(1, bild(14, 50) + schatten('r') + text('ro', akt('V') + h('Dante') + p('Cato als Wächter am Läuterungsberg'), 470)) +
+        klick(2, bild(15, 50) + schatten('u') + text('lu', akt('V') + h('USA') + p('1778: Washington lässt das Drama „Cato“ aufführen.'), 760)) +
+        klick(3, bild(16, 50) + '<div class="frageblock">' + akt('V') + p('Wann ist ein Kompromiss klug –<br>und ab wann verrät man sich selbst?', 'schlussfrage') + '</div>') },
   ];
 
   /* Alle Klick-Zustände der Reihe nach: { f: Folie, k: Aufbauschritt } */

@@ -37,9 +37,6 @@
     });
   }
 
-  /* Rauch nur über Bildern, nicht über dem Startbild oder einer noch schwarzen Folie */
-  const mitRauch = (z) => z.f > 0 && !(C.folien[z.f].dunkel && z.k === 0);
-
   /* vor: true = vorwärts (mit Übergang), false = Sprung/zurück (direkt in den Endzustand) */
   function zeige(neu, vor) {
     neu = Math.max(0, Math.min(C.zustaende.length - 1, neu));
@@ -49,12 +46,11 @@
     if (alt && alt.f === z.f) {
       folieEl.classList.toggle('sofort', !vor);
       aufbau(folieEl, z.k);
-      C.rauch.schalte(mitRauch(z), 0);
     } else {
       let art = vor ? C.folien[z.f].uebergang || 'blende' : 'keiner';
       if (art === 'aufloesen' && !(alt && alt.f === 0 && C.hintergrund.aufloesen())) art = 'blende';
       if (art !== 'aufloesen') C.hintergrund.zeige();
-      C.rauch.schalte(mitRauch(z), art === 'aufloesen' ? 4500 : 0);
+      C.rauch.schalte(z.f > 0, art === 'aufloesen' ? 4500 : 0);
       const el = C.baueFolie(z.f, 0);
       const mein = ++wechsel;
       /* Das neue Bild muss entpackt sein, bevor es einblendet, sonst ruckelt oder flackert der Übergang */

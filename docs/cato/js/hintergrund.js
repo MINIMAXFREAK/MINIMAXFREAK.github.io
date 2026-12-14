@@ -1,6 +1,6 @@
 /* Shader "Waves" in WebGL1, dazu die Auflösung der Startfolie in diesen Shader.
-   Beim Weiterklicken zerfließt Folie 1 in die Wellen, die dann ins Schwarze ausblenden.
-   Danach ruht der Shader. */
+   Beim Weiterklicken zerfließt Folie 1 in die Wellen, aus denen das erste Bild auftaucht.
+   Danach ruht der Shader, weil die Bilder den ganzen Schirm füllen. */
 (function () {
   'use strict';
   const C = window.CATO;
@@ -150,9 +150,7 @@ void main() {
     raf = 0;
     if (!sichtbar || document.hidden) return;
     const s = (performance.now() - beginn) / 1000;
-    if (s > DAUER + 1.6) return ruhe();
-    /* Folie 2 ist danach schwarz: die Wellen blenden sanft aus */
-    canvas.style.opacity = Math.max(0, Math.min(1, (DAUER + 1.5 - s) / 2));
+    if (s > DAUER + 0.8) return ruhe();               // das erste Bild deckt jetzt alles zu
     male(Math.min(1, s / DAUER));
     raf = requestAnimationFrame(bild);
   }

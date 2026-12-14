@@ -54,7 +54,8 @@
 .folie .bau { opacity: 0; transition: opacity .7s ease; }
 .folie .bau.da { opacity: 1; }
 .folie.geht .text, .folie.geht .frageblock { opacity: 0; transition: opacity .35s ease; }
-.f2 .bau { transition: opacity 1.8s ease; }
+.f2 .szene { transition: opacity 2.2s ease 2.3s; }
+.f2.vor-aufloesen .szene { opacity: 0; }
 /* Zusatzzeilen, die von selbst kurz nach der Überschrift erscheinen */
 .folie p.spaet { animation: spaet 1s ease 1.8s both; }
 @keyframes spaet { from { opacity: 0; } to { opacity: 1; } }
