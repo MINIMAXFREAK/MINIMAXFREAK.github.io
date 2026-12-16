@@ -40,7 +40,7 @@
   canvas{display:block;width:100%;aspect-ratio:7/4}
 
   .controls{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;
-    display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+    display:grid;grid-template-columns:repeat(2,1fr);gap:22px 40px}
   .ctl label{display:flex;justify-content:space-between;align-items:baseline;font-size:.85rem;color:var(--mute);margin-bottom:10px}
   .ctl label b{color:var(--text);font-weight:600;font-size:1rem;font-variant-numeric:tabular-nums}
   .ctl label em{font-style:normal;color:var(--c)}
@@ -68,9 +68,11 @@
 
     <div class="formula" id="formula">
       <div class="main"><span class="vec">F</span> = −e · ( <span class="vec">E</span> + <span class="vec">v</span> × <span class="vec">B</span> )</div>
+      <div class="row sel" style="justify-content:center">d(γ·m·<span class="vec">v</span>) / dt = <span class="vec">F</span></div>
       <div class="row"><span class="dot" style="background:var(--e)"></span><span>F<sub>E</sub> = e·E</span><span class="val" id="fe"></span></div>
       <div class="row"><span class="dot" style="background:var(--b)"></span><span>F<sub>L</sub> = e·v·B</span><span class="val" id="fl"></span></div>
       <div class="row sel"><span class="dot" style="background:var(--accent)"></span><span>geradeaus bei v = E / B</span><span class="val" id="vs"></span></div>
+      <div class="row"><span class="dot" style="background:#fff"></span><span>jetzt</span><span class="val" id="live"></span></div>
       <div style="text-align:center"><span class="chip" id="verdict"></span></div>
     </div>
   </header>
@@ -89,6 +91,10 @@
     <div class="ctl" style="--c:#c9a4ff">
       <label><span><em>●</em> Simulationstempo</span><b id="tv"></b></label>
       <input type="range" id="T" min="0.1" max="3" step="0.05" value="1">
+    </div>
+    <div class="ctl" style="--c:#ff7a9c">
+      <label><span><em>●</em> Restgas (Luftwiderstand)</span><b id="pv"></b></label>
+      <input type="range" id="P" min="0" max="5" step="0.1" value="0">
     </div>
   </div>
 
@@ -113,47 +119,88 @@
   // sichtbarer Ausschnitt (m); ohne untere Platte wird herausgezoomt, damit man weiter nach unten sieht
   const view = () => plate ? { x0: 0, x1: W, y0: 0, y1: H }
     : { x0: -0.0525, x1: 0.1925, y0: H - 0.14, y1: H };
-  const inField = (x, y) => x >= X0 && x <= X1 && (!plate || y > YB) && y < YT;
+  const C = 299792458, KB = 1.380649e-23, TEMP = 293;
+  const EDGE = 0.004;                        // Breite des Streufelds am Rand (m)
 
-  // E-Feld zeigt nach unten (oben +, unten −), B-Feld zeigt in die Bildebene.
-  function accel(x, y, vx, vy, E, B) {
-    if (!inField(x, y)) return [0, 0];
-    return [k * (-B * vy), k * (-E + B * vx)];
+  // Feldstärke 0…1: weicher Übergang an den Rändern statt harter Kante
+  function field(x, y) {
+    if (y >= YT || (plate && y <= YB)) return 0;
+    const f = 0.5 * (Math.tanh((x - X0) / EDGE) - Math.tanh((x - X1) / EDGE));
+    return f < 1e-4 ? 0 : f;
   }
 
-  function computePath(v, E, B) {
-    let x = 0, y = Y0, vx = v, vy = 0, acc = 0, end = 'out';
-    const pts = [[x, y, vx, vy]];
-    const wc = e * B / m;                                 // Zyklotronfrequenz
-    const dtCap = wc > 0 ? 0.03 / wc : Infinity;
-    for (let i = 0; i < 400000; i++) {
-      const sp = Math.hypot(vx, vy);
-      const dt = Math.min(DS / sp, dtCap);
-      const f = (px, py, pvx, pvy) => { const a = accel(px, py, pvx, pvy, E, B); return [pvx, pvy, a[0], a[1]]; };
-      const k1 = f(x, y, vx, vy);
-      const k2 = f(x + k1[0]*dt/2, y + k1[1]*dt/2, vx + k1[2]*dt/2, vy + k1[3]*dt/2);
-      const k3 = f(x + k2[0]*dt/2, y + k2[1]*dt/2, vx + k2[2]*dt/2, vy + k2[3]*dt/2);
-      const k4 = f(x + k3[0]*dt, y + k3[1]*dt, vx + k3[2]*dt, vy + k3[3]*dt);
-      const nx = x + dt/6*(k1[0] + 2*k2[0] + 2*k3[0] + k4[0]);
-      const ny = y + dt/6*(k1[1] + 2*k2[1] + 2*k3[1] + k4[1]);
-      vx += dt/6*(k1[2] + 2*k2[2] + 2*k3[2] + k4[2]);
-      vy += dt/6*(k1[3] + 2*k2[3] + 2*k3[3] + k4[3]);
-      acc += Math.hypot(nx - x, ny - y); x = nx; y = ny;
-      if (acc >= DS) { pts.push([x, y, vx, vy]); acc = 0; }
-      if (x >= X0 && x <= X1 && ((plate && y <= YB) || y >= YT)) { pts.push([x, y, vx, vy]); end = 'hit'; break; }
-      const vw = view(); if (x < vw.x0 - 0.003 || x > vw.x1 + 0.003 || y < vw.y0 - 0.003 || y > vw.y1 + 0.003) { pts.push([x, y, vx, vy]); break; }
+  // Zustand [x, y, ux, uy] mit u = γ·v (relativistischer Impuls pro Masse)
+  function deriv(st, E, B) {
+    const ux = st[2], uy = st[3], g = Math.sqrt(1 + (ux*ux + uy*uy) / (C*C));
+    const vx = ux / g, vy = uy / g, f = field(st[0], st[1]);
+    // E zeigt nach unten (oben +, unten −), B in die Bildebene; dazu Schwerkraft
+    return [vx, vy, k * f * (-B * vy), k * f * (-E + B * vx) - 9.81];
+  }
+
+  const kinetic = (ux, uy) => { const q = (ux*ux + uy*uy) / (C*C); return m * C * C * q / (Math.sqrt(1 + q) + 1); };   // J
+
+  function computePath(v0, E, B, pressure) {
+    const g0 = 1 / Math.sqrt(1 - (v0 / C) ** 2);
+    let st = [0, Y0, g0 * v0, 0], t = 0, acc = 0, lastT = 0, end = 'out';
+    const point = () => { const g = Math.sqrt(1 + (st[2]**2 + st[3]**2) / (C*C)); return [st[0], st[1], st[2]/g, st[3]/g, t]; };
+    const pts = [point()], hits = [];
+    const wc = e * B / m, dtCap = wc > 0 ? 0.03 / wc : Infinity;
+    const n = pressure / (KB * TEMP);                       // Gasteilchen pro m³ (Stickstoff)
+    const rho = n * 4.65e-26 / 1000;                        // Dichte in g/cm³
+    const add = (s0, d, h) => s0.map((q, i) => q + d[i] * h);
+
+    for (let i = 0; i < 400000 && t < 4e-7; i++) {
+      const p0 = point(), sp = Math.hypot(p0[2], p0[3]);
+      const dt = Math.min(DS / Math.max(sp, 1), dtCap, 1e-10);
+      const k1 = deriv(st, E, B), k2 = deriv(add(st, k1, dt/2), E, B),
+            k3 = deriv(add(st, k2, dt/2), E, B), k4 = deriv(add(st, k3, dt), E, B);
+      const nx = st.map((q, j) => q + dt/6 * (k1[j] + 2*k2[j] + 2*k3[j] + k4[j]));
+      const step = Math.hypot(nx[0] - st[0], nx[1] - st[1]);
+      st = nx; t += dt; acc += step;
+
+      let collided = false;
+      if (n > 0) {
+        let K = kinetic(st[2], st[3]), eV = K / e;
+        // Energieverlust durch Stöße (Bethe-Formel nach Joy–Luo)
+        if (eV > 20) {
+          const keV = eV / 1000;
+          const loss = 78500 * rho * 7 / (14 * keV) * Math.log(1.166 * (keV + 0.066) / 0.082) * 1e5;   // eV pro m
+          const gn = 1 + Math.max(0, eV - loss * step) * e / (m * C * C);
+          const scale = C * Math.sqrt(gn*gn - 1) / Math.hypot(st[2], st[3]);
+          st[2] *= scale; st[3] *= scale; eV = (gn - 1) * m * C * C / e;
+        }
+        // elastische Stöße: zufällige Ablenkung (abgeschirmte Rutherford-Streuung)
+        const sigma = Math.min(1.2e-19, 4e-20 * Math.pow(200 / Math.max(eV, 1), 0.7));
+        if (Math.random() < n * sigma * step) {
+          const eta = 3.4e-3 * Math.pow(7, 0.67) / Math.max(eV / 1000, 0.005), R = Math.random();
+          const th = Math.acos(Math.max(-1, 1 - 2 * eta * R / (1 + eta - R))) * Math.cos(2 * Math.PI * Math.random());
+          const c = Math.cos(th), sn = Math.sin(th), ux = st[2], uy = st[3];
+          st[2] = c * ux - sn * uy; st[3] = sn * ux + c * uy; collided = true;
+        }
+      }
+
+      const [x, y] = st;
+      const hit = x >= X0 && x <= X1 && ((plate && y <= YB) || y >= YT);
+      const vw = view();
+      const out = x < vw.x0 - 0.003 || x > vw.x1 + 0.003 || y < vw.y0 - 0.003 || y > vw.y1 + 0.003;
+      if (acc >= DS || t - lastT >= 2e-10 || collided || hit || out) {
+        if (collided) hits.push(pts.length);
+        pts.push(point()); acc = 0; lastT = t;
+      }
+      if (hit) { end = 'hit'; break; }
+      if (out) break;
     }
-    return { pts, end };
+    return { pts, end, hits };
   }
 
   /* ---------- Zustand ---------- */
   const $ = id => document.getElementById(id);
-  const sv = $('v'), sU = $('U'), sT = $('T');
+  const sv = $('v'), sU = $('U'), sT = $('T'), sP = $('P');
   const D = 0.06, V0 = 1e7;   // Plattenabstand (m), Filtergeschwindigkeit: B = E / V0
-  const PPS0 = 260;                                        // Punkte pro Sekunde bei Tempo 1×
+  const TSCALE = 7e-9;                                     // Simulationszeit pro Sekunde bei Tempo 1×
   let shot = null, ghosts = [];
 
-  const params = () => { const E = sU.value / D; return { v: sv.value * 1e6, E, B: E / V0 }; };
+  const params = () => { const E = sU.value / D; return { v: sv.value * 1e6, E, B: E / V0, gas: +sP.value }; };
   const hueOf = v => 190 - 190 * Math.min(1, Math.max(0, (v / 1e6 - 1) / 44));   // langsam=cyan … schnell=rot
 
   function launch() {
@@ -165,11 +212,13 @@
         if (ghosts.length > 6) ghosts.shift();
       }
     }
-    const r = computePath(p.v, p.E, p.B);
-    const vmax = r.pts.reduce((m, q) => Math.max(m, Math.hypot(q[2], q[3])), 0);
-    shot = { p, pts: r.pts, end: r.end, idx: 0, done: false, doneAt: 0, fmax: Math.max(e * p.E, e * p.B * vmax) };
+    const r = computePath(p.v, p.E, p.B, p.gas);
+    const ideal = p.gas > 0 ? computePath(p.v, p.E, p.B, 0).pts : r.pts;   // gestrichelt: Bahn im Vakuum
+    const vmax = r.pts.reduce((a, q) => Math.max(a, Math.hypot(q[2], q[3])), 0);
+    shot = { p, pts: r.pts, end: r.end, hits: r.hits, ideal, i: 0, t: 0, idx: 0, done: false, doneAt: 0,
+      fmax: Math.max(e * p.E, e * p.B * vmax) };
   }
-  const ghostWorthy = (s, p) => s.p.v !== p.v || s.p.E !== p.E || s.p.B !== p.B;
+  const ghostWorthy = (s, p) => s.p.v !== p.v || s.p.E !== p.E || s.p.B !== p.B || s.p.gas !== p.gas;
 
   /* ---------- Anzeige / Formel ---------- */
   const sup = n => String(n).replace(/-/g, '⁻').replace(/\d/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
@@ -185,8 +234,9 @@
     $('vv').textContent = de(sv.value, 1) + ' · 10⁶ m/s';
     $('uv').textContent = Math.round(sU.value) + ' V';
     $('eb').textContent = 'E = ' + de(E / 1e3, 1) + ' kV/m · B = ' + de(B * 1e3, 2) + ' mT';
-    $('tv').textContent = de(sT.value, 2) + '×';
-    [sv, sU, sT].forEach(s => s.style.setProperty('--p', (100 * (s.value - s.min) / (s.max - s.min)) + '%'));
+    $('tv').textContent = '1 s = ' + de(TSCALE * sT.value * 1e9, 1) + ' ns';
+    $('pv').textContent = +sP.value === 0 ? 'Vakuum' : de(sP.value, 1) + ' Pa';
+    [sv, sU, sT, sP].forEach(s => s.style.setProperty('--p', (100 * (s.value - s.min) / (s.max - s.min)) + '%'));
     const FE = e * E, FL = e * v * B;
     $('fe').textContent = sci(FE, 'N') + '  ↑';
     $('fl').textContent = sci(FL, 'N') + '  ↓';
@@ -231,11 +281,15 @@
     // B-Symbole (×  = ins Blatt hinein)
     ctx.strokeStyle = 'rgba(90,176,255,.28)'; ctx.lineWidth = 1.3 * u;
     const gap = 38 * u, r = 3.6 * u;
-    for (let gx = fx + gap / 2; gx < fx + fw; gx += gap)
+    const soft = gx => { const x = view().x0 + gx / S; return 0.5 * (Math.tanh((x - X0) / EDGE) - Math.tanh((x - X1) / EDGE)); };
+    const pad = Math.ceil(2 * EDGE * S / gap) * gap;
+    for (let gx = fx - pad + gap / 2; gx < fx + fw + pad; gx += gap, ctx.globalAlpha = 1)
       for (let gy = fy + gap / 2; gy < fy + fh; gy += gap) {
+        ctx.globalAlpha = soft(gx);
         ctx.beginPath(); ctx.moveTo(gx - r, gy - r); ctx.lineTo(gx + r, gy + r);
         ctx.moveTo(gx + r, gy - r); ctx.lineTo(gx - r, gy + r); ctx.stroke();
       }
+    ctx.globalAlpha = 1;
     // E-Feldlinien (nach unten)
     for (let gx = fx + gap; gx < fx + fw - gap / 2; gx += gap * 2) {
       arrow(gx, fy + 16 * u, gx, fy + 50 * u, 'rgba(255,180,84,.35)', 1.4 * u);
@@ -268,7 +322,7 @@
     }
     // Vorschau der kompletten Bahn (gestrichelt)
     ctx.setLineDash([4 * u, 7 * u]); ctx.strokeStyle = `hsla(${hue},85%,70%,.22)`; ctx.lineWidth = 1.4 * u;
-    path(shot.pts, 0, shot.pts.length - 1); ctx.stroke(); ctx.setLineDash([]);
+    path(shot.ideal, 0, shot.ideal.length - 1); ctx.stroke(); ctx.setLineDash([]);
 
     // Schweif
     const n = Math.min(Math.floor(shot.idx), shot.pts.length - 1);
@@ -286,6 +340,10 @@
       ctx.shadowBlur = 0;
     }
 
+    // Stöße mit Gasteilchen
+    ctx.fillStyle = 'rgba(255,122,156,.9)';
+    for (const j of shot.hits) if (j <= n) { ctx.beginPath(); ctx.arc(X(shot.pts[j][0]), Y(shot.pts[j][1]), 3 * u, 0, 7); ctx.fill(); }
+
     // Elektron
     const i0 = Math.min(Math.floor(shot.idx), shot.pts.length - 1), i1 = Math.min(i0 + 1, shot.pts.length - 1);
     const t = shot.idx - i0, P = shot.pts[i0], Q = shot.pts[i1];
@@ -294,7 +352,7 @@
     const sx = X(ex), sy = Y(ey);
 
     const hitNow = shot.done && shot.end === 'hit';
-    if (!(shot.done && shot.end === 'out')) {
+    if (!(shot.done && shot.end !== 'hit')) {
       const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, 22 * u);
       g.addColorStop(0, `hsla(${hue},95%,75%,.75)`); g.addColorStop(1, `hsla(${hue},95%,60%,0)`);
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, 22 * u, 0, 7); ctx.fill();
@@ -303,17 +361,24 @@
         ctx.beginPath(); ctx.arc(sx, sy, 12 * u, 0, 7); ctx.stroke(); }
     }
 
+    // Momentanwerte
+    const sp = Math.hypot(evx, evy), g = 1 / Math.sqrt(1 - (sp / C) ** 2), K = (g - 1) * m * C * C / e;
+    const tNow = P[4] + (Q[4] - P[4]) * t;
+    $('live').textContent = de(sp / 1e6, 1) + '·10⁶ m/s · ' + (K >= 1000 ? de(K / 1000, 2) + ' keV' : Math.round(K) + ' eV') +
+      ' · ' + de(tNow * 1e9, 1) + ' ns';
+
     // Kraftpfeile im Feld
-    if (!shot.done && inField(ex, ey)) {
-      const { E, B } = shot.p, sp = Math.hypot(evx, evy);
-      const FE = e * E, FLx = e * B * evy, FLy = -e * B * evx, FL = Math.hypot(FLx, FLy);
+    const f = field(ex, ey);
+    if (!shot.done && f > 0.02 && sp > 0) {
+      const { E, B } = shot.p;
+      const FE = f * e * E, FLx = f * e * B * evy, FLy = -f * e * B * evx;
       if (shot.fmax > 0) {
         const L = 62 * u / shot.fmax;          // fester Maßstab pro Flug
         arrow(sx, sy, sx, sy - FE * L, '#ffb454', 2.4 * u);
         arrow(sx, sy, sx + FLx * L, sy - FLy * L, '#5ab0ff', 2.4 * u);
       }
-      arrow(sx, sy, sx + evx / sp * 34 * u, sy - evy / sp * 34 * u, 'rgba(255,255,255,.8)', 1.6 * u);
     }
+    if (!shot.done && sp > 0) arrow(sx, sy, sx + evx / sp * 34 * u, sy - evy / sp * 34 * u, 'rgba(255,255,255,.8)', 1.6 * u);
   }
 
   /* ---------- Loop ---------- */
@@ -322,8 +387,12 @@
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (shot) {
       if (!shot.done) {
-        shot.idx += dt * PPS0 * sT.value;
-        if (shot.idx >= shot.pts.length - 1) { shot.idx = shot.pts.length - 1; shot.done = true; shot.doneAt = now; }
+        // Animation in (verlangsamter) echter Zeit: schnelle Elektronen sind sichtbar schneller
+        shot.t += dt * TSCALE * sT.value;
+        const q = shot.pts, last_ = q.length - 1;
+        while (shot.i < last_ && q[shot.i + 1][4] <= shot.t) shot.i++;
+        if (shot.i >= last_) { shot.idx = last_; shot.done = true; shot.doneAt = now; }
+        else shot.idx = shot.i + (shot.t - q[shot.i][4]) / (q[shot.i + 1][4] - q[shot.i][4]);
       } else if (now - shot.doneAt > 1400) launch();       // automatisch wiederholen
     }
     drawScene();
@@ -332,7 +401,7 @@
 
   /* ---------- Events ---------- */
   const onChange = () => { updateUI(); launch(); };
-  [sv, sU].forEach(s => s.addEventListener('input', onChange));
+  [sv, sU, sP].forEach(s => s.addEventListener('input', onChange));
   sT.addEventListener('input', updateUI);
   $('again').onclick = () => { shot && (shot.done = true); launch(); };
   $('plate').onclick = () => {
