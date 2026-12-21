@@ -2,7 +2,7 @@
 
 /* ===== HIER ALLE PERSÖNLICHEN TEXTE ÄNDERN ===== */
 const CONFIG = {
-  vorname:   'Thoma',
+  vorname:   'Papa',
   anlass:    '',                         // optional, z. B. "Frohe Weihnachten"
 
   impressumUrl: '',                      // leer lassen = kein Link
