@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0e1014">
+<meta name="referrer" content="no-referrer">
+<title>Eine Überraschung</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- 1. Startbildschirm -->
+<section id="start" class="screen" aria-labelledby="start-title">
+  <div class="col center">
+    <p class="eyebrow" data-cfg="anlass"></p>
+    <h1 id="start-title">Für <span data-cfg="vorname"></span></h1>
+    <p class="lead">Eine Überraschung. Tipp auf den Knopf, wenn du bereit bist.</p>
+    <button type="button" class="btn" id="open-btn">Öffnen</button>
+  </div>
+</section>
+
+<!-- 2. Enthüllung -->
+<section id="reveal" class="screen" hidden aria-live="polite" aria-label="Enthüllung">
+  <div class="col center">
+    <div class="gift" id="gift" aria-hidden="true">
+      <div class="gift-lid"></div>
+      <div class="gift-box"></div>
+    </div>
+    <p class="count" id="count" aria-hidden="true">3</p>
+    <p class="sr-only" id="count-sr"></p>
+  </div>
+</section>
+
+<!-- 3. Hauptteil -->
+<main id="main" hidden>
+  <div class="col">
+
+    <header class="section hero">
+      <h2 id="main-title" tabindex="-1">Wir bauen zusammen eine SpaceMouse</h2>
+    </header>
+
+    <section class="section" aria-labelledby="was-title">
+      <h3 id="was-title">Was ist das?</h3>
+      <p>Eine SpaceMouse ist ein 3D-Eingabegerät für CAD und 3D-Programme. Mit einer Hand drehst, verschiebst und zoomst du dein Modell, ganz ohne Tastenkürzel.</p>
+      <p>Wir bauen eine Selbstbau-Version, die sich am PC wie eine echte 3Dconnexion SpaceMouse meldet.</p>
+      <p>Das Geschenk ist nicht nur das Gerät, sondern auch die gemeinsame Zeit beim Bauen.</p>
+    </section>
+
+    <section class="section" aria-labelledby="ablauf-title">
+      <h3 id="ablauf-title">So läuft es ab</h3>
+      <ol class="steps">
+        <li><strong>Teile 3D-drucken</strong><span>Gehäuse und Halterungen entstehen auf dem 3D-Drucker.</span></li>
+        <li><strong>Elektronik verlöten und verkabeln</strong><span>Mikrocontroller und Sensoren kommen zusammen.</span></li>
+        <li><strong>Firmware flashen und Treiber installieren</strong><span>Damit der PC die SpaceMouse erkennt.</span></li>
+        <li><strong>Ausprobieren</strong><span>Das erste Modell drehen, mit der eigenen Hardware.</span></li>
+      </ol>
+    </section>
+
+    <section class="section" aria-labelledby="dabei-title">
+      <h3 id="dabei-title">Was dazugehört</h3>
+      <ul class="list">
+        <li>Mikrocontroller (Pro Micro)</li>
+        <li>4 Joystick-Module</li>
+        <li>Kabel</li>
+        <li>Schrauben</li>
+        <li>Gedruckte Teile</li>
+      </ul>
+    </section>
+
+    <section class="section" aria-labelledby="termin-title">
+      <h3 id="termin-title">Der Termin</h3>
+      <p class="big">Wir bauen sie am <span data-cfg="terminText"></span>.</p>
+      <button type="button" class="btn" id="ics-btn">Zum Kalender hinzufügen</button>
+    </section>
+
+    <section class="section" aria-labelledby="msg-title">
+      <h3 id="msg-title" class="sr-only">Persönliche Nachricht</h3>
+      <blockquote class="quote">
+        <p data-cfg="nachricht"></p>
+        <footer>— <span data-cfg="absender"></span></footer>
+      </blockquote>
+    </section>
+
+  </div>
+</main>
+
+<footer id="foot" class="foot" hidden>
+  <div class="col">
+    <p>Von <span data-cfg="absender"></span> mit Liebe gebaut</p>
+    <p class="small"><a id="impressum" href="/impressum/" hidden>Impressum</a></p>
+  </div>
+</footer>
+
+<noscript><p class="noscript">Für diese Überraschung wird JavaScript benötigt.</p></noscript>
+<script src="script.js"></script>
+</body>
+</html>
